@@ -1,0 +1,23 @@
+[
+  { "query": "preciso planejar um sistema de controle de estoque pra minha loja, com banco, telas e tudo. monta um plano de desenvolvimento com desenho técnico e DER antes de eu começar a codar", "should_trigger": true },
+  { "query": "faz um roadmap em fases pra eu construir esse app de agendamento, com as decisões de arquitetura que eu preciso tomar e os riscos", "should_trigger": true },
+  { "query": "quero adicionar login social no meu projeto ~/projetos/meuapp (next + .net). planeja a feature antes, vendo o que já existe no código, e diz o que muda", "should_trigger": true },
+  { "query": "monta o diagrama de sequência e o macro da arquitetura desse fluxo de pagamento, e uma visão de DDD com os bounded contexts", "should_trigger": true },
+  { "query": "gera um html interativo com o plano e um json pra IA ler depois e implementar tarefa por tarefa", "should_trigger": true },
+  { "query": "audita esse plano de arquitetura que escrevi e me diz o que está faltando, quais gaps e o que a gente vai precisar (acessos, ferramentas, dados)", "should_trigger": true },
+  { "query": "aplica o TOGAF nesse projeto: fases A até H, visão de negócio, dados, aplicação e tecnologia", "should_trigger": true },
+  { "query": "vou migrar o banco de mysql pra postgres no sistema da empresa, preciso de um plano com fases, rollback e riscos", "should_trigger": true },
+  { "query": "registra essas decisões de arquitetura como ADR com opções, prós e contras e uma recomendação", "should_trigger": true },
+  { "query": "me faz as perguntas certas pra levantar requisitos e validar as regras de negócio desse portal antes de planejar", "should_trigger": true },
+
+  { "query": "corrige o bug no método CalcularFrete que retorna NaN quando o peso é zero (src/Frete.cs)", "should_trigger": false },
+  { "query": "explica a diferença entre TOGAF e Zachman em um parágrafo, é só pra eu entender o conceito", "should_trigger": false },
+  { "query": "escreve um commit message pra essa mudança e abre o PR", "should_trigger": false },
+  { "query": "refatora essa classe OrderService pra usar injeção de dependência e extrai uma interface", "should_trigger": false },
+  { "query": "gera um diagrama mermaid simples do fluxo de login só pra eu colar no README", "should_trigger": false },
+  { "query": "roda os testes e me diz por que o pipeline do GitHub Actions está falhando no job de build", "should_trigger": false },
+  { "query": "cria um endpoint POST /produtos em .NET minimal API com validação e testes", "should_trigger": false },
+  { "query": "faz uma planilha de orçamento mensal com categorias e totais", "should_trigger": false },
+  { "query": "revisa esse pull request e aponta bugs de concorrência no código", "should_trigger": false },
+  { "query": "me explica o que é DDD e quando vale a pena usar, sem montar plano nenhum", "should_trigger": false }
+]

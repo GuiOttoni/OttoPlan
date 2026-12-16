@@ -1,0 +1,10 @@
+{
+  "name": "ottoplan",
+  "version": "0.2.0",
+  "description": "Planejamento de sistemas e features em um só fluxo: entrevista, decisões, domínio (DDD), DER, diagramas UML/C4, TOGAF, roadmap e auditoria. Entrega um HTML interativo para humanos e um JSON estruturado para IAs.",
+  "author": { "name": "GuiOttoni" },
+  "homepage": "https://github.com/GuiOttoni/OttoPlan",
+  "repository": "https://github.com/GuiOttoni/OttoPlan",
+  "license": "MIT",
+  "keywords": ["planning", "architecture", "togaf", "ddd", "uml", "c4", "adr", "spec-driven", "roadmap"]
+}

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encurtador de links · OttoPlan</title>
+<style>
+:root{
+  --bg:#f3f5f9;--panel:#ffffff;--panel2:#eef2f8;--line:#d5dce8;--line2:#b8c3d6;
+  --tx:#334155;--hi:#1f2a3d;--mut:#64748b;--acc:#2f6fa8;--acc2:#1e4e79;
+  --ok:#2e7d5b;--warn:#a86a12;--bad:#b23a48;--info:#2f6fa8;--run:#5b5fb5;
+  --stage:#f8fafc;--pre:#f8fafc;--shadow:0 1px 4px rgba(15,23,42,.06);
+  --mono:ui-monospace,'Cascadia Mono',Consolas,monospace
+}
+html[data-theme="dark"]{
+  --bg:#0f1420;--panel:#161d2e;--panel2:#1d263b;--line:#283552;--line2:#3a4b73;
+  --tx:#cbd5e1;--hi:#eef2f8;--mut:#94a3b8;--acc:#5ba4e5;--acc2:#93c5fd;
+  --ok:#4cb98c;--warn:#e0a94d;--bad:#e5737d;--info:#5ba4e5;--run:#9f95e8;
+  --stage:#0b101b;--pre:#0b101b;--shadow:0 4px 16px rgba(0,0,0,.35)
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14.5px/1.55 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+a{color:var(--acc)}
+header{padding:16px 28px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:21px;color:var(--hi);font-weight:700;letter-spacing:-.01em}
+header p{margin:3px 0 0;color:var(--mut);max-width:74ch;font-size:13.5px}
+.brand{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700}
+.hdr-tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#busca{background:var(--panel2);border:1px solid var(--line2);color:var(--hi);border-radius:7px;padding:7px 11px;min-width:220px;font:inherit;font-size:13.5px}
+nav{position:sticky;top:0;z-index:25;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px 22px}
+nav button{background:none;border:1px solid transparent;border-radius:7px;color:var(--mut);padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .14s ease}
+nav button:hover{color:var(--hi);background:var(--panel2)}
+nav button[aria-selected=true]{color:var(--acc);background:var(--panel2);border-color:var(--acc)}
+main{max-width:1320px;margin:0 auto;padding:22px 28px 90px}
+section{display:none}section.on{display:block}
+h2{font-size:20px;margin:0 0 4px;color:var(--hi);font-weight:700}
+h3{font-size:15.5px;margin:24px 0 10px;color:var(--acc2);font-weight:700}
+h4{margin:0 0 6px;font-size:14.5px;color:var(--hi)}
+.lead{color:var(--mut);margin:0 0 16px;max-width:86ch;font-size:13.8px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;box-shadow:var(--shadow)}
+.card p{margin:4px 0}.card ul{margin:6px 0;padding-left:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--acc);border-radius:10px;padding:11px 14px;box-shadow:var(--shadow)}
+.kpi small{display:block;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;font-size:10.5px;font-weight:700}
+.kpi b{font-size:23px;color:var(--hi);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--mut);margin:0 4px 3px 0;white-space:nowrap}
+.t-ok{color:var(--ok);border-color:var(--ok)}.t-warn{color:var(--warn);border-color:var(--warn)}.t-bad{color:var(--bad);border-color:var(--bad)}.t-info{color:var(--info);border-color:var(--info)}.t-run{color:var(--run);border-color:var(--run)}.t-acc{color:var(--acc);border-color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--mut);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.tw{overflow-x:auto}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+code{background:var(--panel2);padding:1px 5px;border-radius:4px;color:var(--acc2)}
+pre{background:var(--pre);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12.5px;color:var(--hi)}
+details{margin:6px 0}summary{cursor:pointer;color:var(--hi)}
+input,select,textarea,button.b{background:var(--panel);color:var(--hi);border:1px solid var(--line2);border-radius:7px;padding:6px 10px;font:inherit;font-size:13.5px}
+textarea{width:100%;min-height:54px;resize:vertical}
+button.b{cursor:pointer;font-weight:600}
+button.b:hover{border-color:var(--acc);color:var(--acc)}
+button.b.pri{background:var(--acc);color:#ffffff;border-color:var(--acc)}
+.bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--ok)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.muted{color:var(--mut)}.sp{flex:1}
+.chips,.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.chips button,.subtabs button{background:var(--panel);border:1px solid var(--line2);color:var(--tx);border-radius:99px;padding:4px 12px;cursor:pointer;font:inherit;font-size:12.8px;font-weight:600}
+.subtabs button{border-radius:8px;padding:6px 14px}
+.chips button[aria-pressed=true],.subtabs button[aria-selected=true]{border-color:var(--acc);color:var(--acc);background:var(--panel2)}
+.opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:8px 0}
+.opt>div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel2)}.opt .rec{border-color:var(--acc)}
+.pro::marker{color:var(--ok)}.con::marker{color:var(--bad)}
+
+/* Tooltips técnicos */
+.tip{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:99px;background:var(--panel2);border:1px solid var(--line2);color:var(--acc);font-family:var(--mono);font-size:11px;font-weight:700;cursor:help;position:relative;vertical-align:middle;margin-left:4px}
+.tip:hover::after,.tip:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:300px;white-space:normal;padding:7px 10px;border-radius:7px;background:var(--hi);color:var(--panel);font-family:system-ui,sans-serif;font-size:12px;font-weight:500;line-height:1.4;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.22);pointer-events:none}
+
+/* Visualizador avançado estilo avançado */
+.mmv{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:10px 0;overflow:hidden;box-shadow:var(--shadow)}
+.mmv .tb{display:flex;gap:6px;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.mmv .tb button{background:var(--panel);border:1px solid var(--line2);color:var(--hi);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
+.mmv .tb button:hover{border-color:var(--acc);color:var(--acc)}
+.mmv .tb .zpct{font-family:var(--mono);font-size:12px;color:var(--acc);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:3px 7px;min-width:46px;text-align:center}
+.mmv .tb .mhint{color:var(--mut);font-size:11.8px;margin-left:auto}
+.mmv .stage{height:520px;overflow:hidden;position:relative;cursor:grab;touch-action:none;resize:vertical;background:var(--stage);background-image:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 0);background-size:24px 24px}
+.mmv .stage.drag{cursor:grabbing}.mmv .inner{position:absolute;left:0;top:0;transform-origin:0 0}
+.mmv .insp{background:var(--panel2);border-top:1px solid var(--line);padding:9px 14px;font-size:12.8px;color:var(--tx);display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px}
+.mmv .insp b{color:var(--hi)}
+.mmv .mm-node-hit{cursor:pointer}
+.mmv:fullscreen{background:var(--panel);display:flex;flex-direction:column}.mmv:fullscreen .stage{flex:1;height:auto}
+.mmerr{padding:12px;background:var(--panel2);color:var(--hi)}
+.warnbox{border:1px dashed var(--warn);color:var(--warn);border-radius:8px;padding:10px 14px;margin:0 0 14px}
+@media print{nav,.tools,#busca,.hdr-tools,.mmv .tb,.mmv .insp{display:none!important}section{display:block!important;page-break-after:always}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">OttoPlan</div><h1 id="hTitulo"></h1><p id="hDesc"></p></div>
+  <div class="hdr-tools">
+    <input id="busca" type="search" placeholder="Filtrar a aba atual…" aria-label="Filtrar a aba atual">
+    <button class="b" id="bTema" type="button" aria-label="Alternar tema claro e escuro">Tema escuro</button>
+  </div>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="conteudo"></main>
+
+<script id="plano" type="application/json">{"$schema":"../schema/ottoplan.schema.json","schemaVersion":"1.0","meta":{"id":"encurtador-de-links","nome":"Encurtador de links","descricao":"Exemplo mínimo do OttoPlan: um encurtador com contagem de cliques, pequeno o bastante para ler de uma vez.","tipo":"sistema","estado":"rascunho","versao":"0.1","geradoEm":"2026-12-12"},"contexto":{"problema":"Times de marketing colam links longos em campanhas e não sabem quantas pessoas clicaram em cada um.","objetivos":["Gerar um link curto a partir de uma URL longa","Redirecionar em menos de 50 ms","Mostrar cliques por link e por dia"],"naoObjetivos":["Domínio próprio por cliente","Análise por pessoa (cookies, IP)"],"atores":[{"nome":"Analista de marketing","papel":"cria e acompanha links","objetivos":["criar link","ver cliques"]},{"nome":"Visitante","papel":"clica no link curto","objetivos":["chegar ao destino rápido"]}],"principios":[{"titulo":"Redirecionar nunca falha por causa de métrica","texto":"Se a contagem de cliques cair, o redirecionamento continua funcionando."}],"restricoes":["Roda em uma VM de 2 GB","Equipe de uma pessoa"],"premissas":["Até 1 milhão de cliques por dia"],"glossario":[{"termo":"Slug","definicao":"Trecho curto que identifica o link (ex.: x7Kq2)."}],"fontes":[{"id":"F-01","titulo":"RFC 9110, seção 15.4 (redirecionamentos)","url":"https://www.rfc-editor.org/rfc/rfc9110#name-redirection-3xx","tipo":"norma"}]},"stack":{"front":"Next.js","back":".NET 10 minimal API","banco":"PostgreSQL 17","fila":"nenhuma (contador em lote)","infra":"Docker Compose em uma VM"},"decisoes":[{"id":"D01","titulo":"Como contar cliques","pergunta":"Gravar cada clique na hora ou contar em memória e gravar em lote?","opcoes":[{"nome":"Gravar cada clique","vantagens":["simples","sem perda"],"desvantagens":["escrita no caminho do redirect"]},{"nome":"Contar em memória e gravar a cada 5 s","vantagens":["redirect não toca o banco"],"desvantagens":["perde até 5 s de cliques num crash"]}],"recomendacao":"Contar em memória e gravar a cada 5 s","decisao":"Contar em memória e gravar a cada 5 s","impacto":"Perda tolerável de poucos cliques; garante o princípio de que o redirect não falha por métrica.","status":"decidida","fonte":"usuario"},{"id":"D02","titulo":"Slug sequencial ou aleatório","pergunta":"Os slugs podem ser adivinháveis?","opcoes":[{"nome":"Aleatório base62 de 7 chars","vantagens":["não enumerável"],"desvantagens":["precisa tratar colisão"]},{"nome":"Sequencial codificado","vantagens":["sem colisão"],"desvantagens":["enumerável"]}],"recomendacao":"Aleatório base62 de 7 chars","impacto":"UNIQUE no slug e retentativa na colisão.","status":"aberta","fonte":"recomendacao"}],"regras":[{"id":"R-01","area":"criação","enunciado":"Só URLs http e https são aceitas.","ears":"QUANDO a URL de destino não começar com http:// ou https://, O SISTEMA DEVE rejeitar com erro URL_INVALIDA.","origem":"fato","fonte":"F-01","aceite":["javascript:alert(1) é rejeitada","https://exemplo.com/a?b=1 é aceita"]},{"id":"R-02","area":"redirect","enunciado":"O redirect usa 302 para permitir trocar o destino depois.","origem":"assumida","aceite":["GET /x7Kq2 responde 302 com Location"]}],"dominio":{"subdominios":[{"nome":"Links","tipo":"core"},{"nome":"Métricas","tipo":"suporte"}],"contextos":[{"id":"links","nome":"Links","descricao":"Cria e resolve links curtos.","estado":"pendente","responsabilidades":["criar link","resolver slug"],"features":["CriarLink","ResolverSlug"],"camadas":["Domain","Application","Infrastructure"]},{"id":"metricas","nome":"Métricas","descricao":"Conta e consulta cliques.","estado":"pendente","responsabilidades":["contar cliques","consultar por dia"],"features":["RegistrarClique","ConsultarCliques"],"depende":[{"id":"links","tipo":"assincrono","rotulo":"ClickRegistrado"}]}],"agregados":[{"contexto":"links","nome":"Link","invariantes":["slug é único","destino é http(s)"]}],"padroes":[{"nome":"Write-behind","onde":"Métricas","porque":"tira a escrita do caminho do redirect"}]},"dados":{"motor":"PostgreSQL 17","entidades":[{"id":"link","schema":"app","nome":"link","contexto":"links","descricao":"Link curto.","delta":"novo","colunas":[{"nome":"id","tipo":"uuid","pk":true},{"nome":"slug","tipo":"text","unico":true},{"nome":"destino","tipo":"text"},{"nome":"criado_em","tipo":"timestamptz"}],"indices":["UNIQUE (slug)"]},{"id":"clique_dia","schema":"app","nome":"clique_dia","contexto":"metricas","descricao":"Cliques agregados por link e dia.","delta":"novo","colunas":[{"nome":"link_id","tipo":"uuid","pk":true,"fk":"link.id"},{"nome":"dia","tipo":"date","pk":true},{"nome":"total","tipo":"bigint"}],"constraints":["PRIMARY KEY (link_id, dia)"]}],"relacoes":[{"de":"link","para":"clique_dia","cardinalidade":"1:N","rotulo":"acumula"}],"estados":[{"id":"link-estado","nome":"Ciclo de vida do link","entidade":"link","estados":[{"nome":"ATIVO","rank":1},{"nome":"PAUSADO","rank":2},{"nome":"EXPIRADO","rank":3,"terminal":true}],"transicoes":[{"de":"ATIVO","para":"PAUSADO","gatilho":"usuário pausa"},{"de":"PAUSADO","para":"ATIVO","gatilho":"usuário reativa"},{"de":"ATIVO","para":"EXPIRADO","gatilho":"prazo vence"}]}],"regrasDeIntegridade":["slug é único","total nunca é negativo"]},"diagramas":[{"id":"ctx","titulo":"Contexto","tipo":"contexto","descricao":"Quem usa e com o que fala.","mermaid":"flowchart LR\n  analista([Analista]) --> sis[Encurtador]\n  visitante([Visitante]) --> sis\n  sis --> destino[(Sites de destino)]"},{"id":"macro","titulo":"Visão macro","tipo":"macro","mermaid":"flowchart LR\n  web[Next.js] --> api[API .NET]\n  api --> pg[(PostgreSQL)]\n  api -.->|cliques em lote| pg"},{"id":"seq-redirect","titulo":"Redirect com contagem","tipo":"sequencia","mermaid":"sequenceDiagram\n  autonumber\n  participant V as Visitante\n  participant A as API\n  participant M as Contador em memória\n  participant P as PostgreSQL\n  V->>A: GET /x7Kq2\n  A->>P: busca slug (cache quente evita)\n  A-->>V: 302 Location destino\n  A->>M: incrementa link e dia\n  Note over M,P: a cada 5 s grava o lote com UPSERT\n  M->>P: INSERT ... ON CONFLICT DO UPDATE total = total + n"},{"id":"seq-colisao","titulo":"Colisão de slug","tipo":"sequencia","mermaid":"sequenceDiagram\n  participant U as Analista\n  participant A as API\n  participant P as PostgreSQL\n  U->>A: POST /links destino\n  A->>P: INSERT slug aleatório\n  alt slug já existe\n    P-->>A: violação de UNIQUE\n    A->>P: INSERT novo slug (até 3 vezes)\n  end\n  A-->>U: 201 slug"}],"arquitetura":{"togaf":{"preliminar":{"resumo":"Uma pessoa mantém; simplicidade operacional vale mais que escala.","entregaveis":["princípios do contexto"]},"visao":{"resumo":"Encurtar com métrica sem pôr risco no redirect."},"dados":{"resumo":"Duas tabelas; cliques agregados por dia, sem dado pessoal."},"tecnologia":{"resumo":"Um container de API e um PostgreSQL numa VM de 2 GB."},"governanca":{"resumo":"Teste de arquitetura impede Links de referenciar Métricas."}},"opcoes":[{"nome":"Monólito modular","recomendada":true,"paraQuando":"equipe de 1, VM pequena","pros":["um deploy","barato"],"contras":["escala junto"]},{"nome":"Serviços separados","paraQuando":"várias equipes","pros":["escala independente"],"contras":["operação cara para o time"]}],"garantias":[{"tema":"Idempotência do upsert de cliques","objetivo":"reaplicar o lote não dobra a contagem","mecanismo":"o lote carrega um id; tabela de lotes aplicados com UNIQUE","verificacao":"teste: aplicar o mesmo lote 3 vezes mantém total"},{"tema":"Colisão de slug","objetivo":"nunca dois links com o mesmo slug","mecanismo":"UNIQUE(slug) + retentativa","verificacao":"teste de concorrência com 50 criações"}],"qualidade":[{"atributo":"Latência do redirect","meta":"p95 \u003c 50 ms","como":"cache em memória do slug"}],"seguranca":["Validar esquema da URL (R-01)","Rate limit na criação"],"observabilidade":["Log estruturado com slug","Métrica de tamanho do lote pendente"],"infra":{"ambientes":["local","producao"],"implantacao":"Docker Compose","cicd":["testes","build da imagem","deploy por SSH","smoke de redirect"]}},"interfaces":[{"nome":"POST /links","tipo":"rest","contexto":"links","descricao":"Cria um link curto.","entrada":"{ destino }","saida":"{ slug }"},{"nome":"GET /{slug}","tipo":"rest","contexto":"links","descricao":"Redireciona.","entrada":"slug","saida":"302"}],"fases":[{"id":"F0","titulo":"Fundação","objetivo":"Repositório, estrutura e CI mínimo.","saida":["build e teste verdes no CI"],"tarefas":[{"id":"F0.1","titulo":"Estrutura dos contextos e teste de arquitetura","descricao":"Pastas por contexto e feature; teste que proíbe Links -> Métricas.","contexto":"links","estimativa":"P","status":"concluida","criterioDePronto":["teste de arquitetura passa"],"evidencia":"commit a1b2c3"}]},{"id":"F1","titulo":"Primeiro fim-a-fim","objetivo":"Criar e resolver um link com contagem.","dependeDe":["F0"],"saida":["smoke cria link, resolve e vê 1 clique"],"tarefas":[{"id":"F1.1","titulo":"Criar link com slug único","descricao":"POST /links aplica R-01 e D02.","contexto":"links","estimativa":"M","status":"em_andamento","dependeDe":["F0.1"],"criterioDePronto":["URL inválida devolve URL_INVALIDA","50 criações concorrentes sem slug repetido"],"artefatos":["src/Contexts/Links/Application/Features/CriarLink/"]},{"id":"F1.2","titulo":"Resolver slug e contar clique","descricao":"GET /{slug} responde 302 e incrementa em memória; flush a cada 5 s com UPSERT idempotente.","contexto":"metricas","estimativa":"M","status":"pendente","dependeDe":["F1.1"],"criterioDePronto":["redirect p95 \u003c 50 ms no teste de carga","lote repetido não dobra o total"]}]}],"riscos":[{"id":"RK-01","titulo":"Perda de cliques num crash","descricao":"Até 5 s de contagem em memória.","severidade":"baixa","mitigacao":"Aceito por D01; flush também no shutdown limpo."}],"perguntasAbertas":[{"id":"Q-01","pergunta":"Links expiram sozinhos? Em quanto tempo?","recomendacao":"Sem expiração na v1; campo expira_em opcional.","impacto":"Muda a regra do estado EXPIRADO e o job de limpeza."}],"verificacao":{"gates":["testes unitários e de arquitetura","smoke de redirect após o deploy"],"suites":[{"nome":"Links.Tests","tipo":"integração","cobre":["colisão de slug","URL inválida"]},{"nome":"Metricas.Tests","tipo":"integração","cobre":["idempotência do lote"]}]},"auditoria":{"executadaEm":"2026-12-12","itens":[{"id":"A-01","area":"operação","achado":"O plano não diz como reverter uma migração que renomeie colunas.","severidade":"SHOULD","acao":"Adotar expand/contract e criar a tarefa F1.3.","status":"aberto"},{"id":"A-02","area":"regras","achado":"R-02 (302 em vez de 301) é suposição sem revisão.","severidade":"NICE","acao":"Confirmar com marketing se SEO importa.","status":"aberto"}]}}</script>
+
+<script type="module">
+const savedTheme = localStorage.getItem('ottoplan:theme') || 'light';
+document.documentElement.dataset.theme = savedTheme;
+async function initMermaid(theme) {
+  try {
+    const m = (await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')).default;
+    m.initialize({ startOnLoad: false, securityLevel: 'loose', theme: theme === 'dark' ? 'dark' : 'neutral', flowchart: { htmlLabels: true, useMaxWidth: false }, sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, state: { useMaxWidth: false } });
+    window.__mermaid = m;
+  } catch (e) { window.__mermaidFalhou = String(e); }
+  window.dispatchEvent(new Event('mermaid-pronto'));
+}
+window.__reinitMermaid = initMermaid;
+initMermaid(savedTheme);
+</script>
+
+<script>
+'use strict';
+const P = JSON.parse(document.getElementById('plano').textContent);
+const KEY = 'ottoplan:' + (P.meta && P.meta.id || 'plano');
+const S = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
+S.decisoes = S.decisoes || {}; S.tarefas = S.tarefas || {}; S.perguntas = S.perguntas || {}; S.auditoria = S.auditoria || {};
+const salvar = () => localStorage.setItem(KEY, JSON.stringify(S));
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const A = (v) => Array.isArray(v) ? v : [];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tag = (t, cls = '') => t == null || t === '' ? '' : `<span class="tag ${cls}">${esc(t)}</span>`;
+const tip = (t) => t ? `<span class="tip" tabindex="0" data-tip="${esc(t)}" aria-label="${esc(t)}">?</span>` : '';
+const ul = (l, cls = '') => A(l).length ? `<ul>${A(l).map((x) => `<li class="${cls}">${esc(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('')}</ul>` : '';
+const tbl = (cab, linhas) => `<div class="tw"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map((l) => `<tr class="item">${l.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const TOM = { fato: 't-ok', inferencia: 't-info', assumida: 't-warn', 'nao-confirmada': 't-bad', concluida: 't-ok', em_andamento: 't-run', pendente: '', bloqueada: 't-bad',
+  baixa: '', media: 't-warn', alta: 't-bad', critica: 't-bad', MUST: 't-bad', SHOULD: 't-warn', NICE: 't-info', aberta: 't-warn', decidida: 't-ok', revisar: 't-run',
+  novo: 't-ok', alterado: 't-warn', removido: 't-bad', existente: '', aberto: 't-warn', resolvido: 't-ok', aceito: 't-info' };
+const chip = (v) => tag(v, TOM[v] || '');
+const titulo = (t, l, tp) => `<h2>${esc(t)}${tip(tp)}</h2>${l ? `<p class="lead">${esc(l)}</p>` : ''}`;
+const san = (s) => String(s ?? '').replace(/[^A-Za-z0-9_]/g, '_');
+const q = (s) => String(s ?? '').replace(/"/g, "'").replace(/[\r\n]+/g, ' ');
+const fases = A(P.fases), tarefas = fases.flatMap((f) => A(f.tarefas));
+const statusT = (t) => S.tarefas[t.id] ?? t.status ?? 'pendente';
+const statusD = (d) => S.decisoes[d.id]?.status ?? d.status ?? 'aberta';
+
+/* ---------- tema claro / escuro ---------- */
+const bTema = $('#bTema');
+const syncTemaBtn = () => { bTema.textContent = document.documentElement.dataset.theme === 'dark' ? 'Tema claro' : 'Tema escuro'; };
+syncTemaBtn();
+bTema.onclick = async () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('ottoplan:theme', next);
+  syncTemaBtn();
+  if (window.__reinitMermaid) { await window.__reinitMermaid(next); $$('.mmv[data-ok]').forEach((b) => delete b.dataset.ok); renderizarDiagramas($('section.on')); }
+};
+
+/* ---------- diagramas gerados ---------- */
+function mapaContextos() {
+  const cs = A(P.dominio?.contextos); if (!cs.length) return '';
+  const L = ['flowchart LR'];
+  cs.forEach((c) => L.push(`  ${san(c.id)}["${q(c.nome)}"]`));
+  cs.forEach((c) => A(c.depende).forEach((d) => {
+    const seta = d.tipo === 'assincrono' ? '-.->' : d.tipo === 'compartilhado' ? '===' : '-->';
+    L.push(`  ${san(c.id)} ${seta}${d.rotulo ? `|${q(d.rotulo)}|` : ''} ${san(d.id)}`);
+  }));
+  return L.join('\n');
+}
+function erDiagrama() {
+  const es = A(P.dados?.entidades); if (!es.length) return '';
+  const L = ['erDiagram'];
+  es.forEach((e) => {
+    L.push(`  ${san(e.id)} {`);
+    A(e.colunas).forEach((c) => {
+      const marcas = [c.pk && 'PK', c.fk && 'FK', c.unico && 'UK'].filter(Boolean).join(', ');
+      L.push(`    ${san(String(c.tipo || 'text').replace(/\(.*$/, '')) || 'text'} ${san(c.nome)}${marcas ? ' ' + marcas : ''}${c.nota ? ` "${q(c.nota).slice(0, 60)}"` : ''}`);
+    });
+    L.push('  }');
+  });
+  const card = { '1:1': '||--||', '1:N': '||--o{', 'N:M': '}o--o{' };
+  A(P.dados?.relacoes).forEach((r) => L.push(`  ${san(r.de)} ${card[r.cardinalidade] || '||--o{'} ${san(r.para)} : "${q(r.rotulo || 'rel')}"`));
+  A(P.dados?.entidades).forEach((e) => A(e.colunas).forEach((c) => {
+    if (!c.fk) return; const alvo = String(c.fk).split('.')[0];
+    if (!A(P.dados?.relacoes).some((r) => (r.de === alvo && r.para === e.id) || (r.de === e.id && r.para === alvo))) L.push(`  ${san(alvo)} ||--o{ ${san(e.id)} : "${q(c.nome)}"`);
+  }));
+  return L.join('\n');
+}
+function estadosDiagrama(m) {
+  const L = ['stateDiagram-v2']; const ix = {};
+  A(m.estados).forEach((s, i) => { ix[s.nome] = 's' + i; L.push(`  state "${q(s.nome)}" as s${i}`); });
+  if (A(m.estados).length) L.push(`  [*] --> ${ix[m.estados[0].nome]}`);
+  A(m.transicoes).forEach((t) => L.push(`  ${ix[t.de]} --> ${ix[t.para]}${t.gatilho ? ' : ' + q(t.gatilho).replace(/:/g, ' ') : ''}`));
+  A(m.estados).filter((s) => s.terminal).forEach((s) => L.push(`  ${ix[s.nome]} --> [*]`));
+  return L.join('\n');
+}
+
+/* ---------- inspetor de nós + export SVG + pan/zoom ---------- */
+function buscarDetalhe(label) {
+  const t = String(label || '').trim().toLowerCase();
+  if (!t) return null;
+  const ctx = A(P.dominio?.contextos).find((c) => c.nome.toLowerCase() === t || c.id.toLowerCase() === t);
+  if (ctx) return { kind: 'Bounded Context', text: `${ctx.descricao} Features: ${A(ctx.features).join(', ') || '—'}` };
+  const ent = A(P.dados?.entidades).find((e) => e.nome.toLowerCase() === t || e.id.toLowerCase() === t);
+  if (ent) return { kind: 'Entidade', text: `${ent.schema ? ent.schema + '.' : ''}${ent.nome} — ${ent.descricao || ''}` };
+  const est = A(P.dados?.estados).flatMap((m) => A(m.estados)).find((s) => s.nome.toLowerCase() === t);
+  if (est) return { kind: `Estado (rank ${est.rank})`, text: est.descricao || (est.terminal ? 'Estado terminal' : 'Estado intermediário') };
+  const gl = A(P.contexto?.glossario).find((g) => g.termo.toLowerCase() === t);
+  if (gl) return { kind: 'Glossário', text: gl.definicao };
+  return null;
+}
+
+let seq = 0;
+const bloco = (src, titulo2 = '') => `<div class="mmv" data-src="${esc(src)}" data-name="${esc(titulo2 || 'diagrama')}">
+  <div class="tb">
+    <button data-a="out" aria-label="Diminuir zoom">－</button>
+    <span class="zpct">100%</span>
+    <button data-a="in" aria-label="Aumentar zoom">＋</button>
+    <button data-a="fit">Ajustar</button>
+    <button data-a="100">100%</button>
+    <button data-a="full">Tela cheia</button>
+    <button data-a="svg">Exportar SVG</button>
+    <span class="mhint">${esc(titulo2 ? titulo2 + ' · ' : '')}Scroll = zoom · Arraste = mover · Clique = inspecionar</span>
+  </div>
+  <div class="stage"><div class="inner muted" style="padding:14px">Carregando diagrama…</div></div>
+  <div class="insp"><span class="muted">Clique em qualquer bloco do diagrama para inspecionar detalhes.</span></div>
+</div>`;
+
+function anexarViewer(box) {
+  const stage = $('.stage', box), inner = $('.inner', box), svg = $('svg', inner), zpct = $('.zpct', box), insp = $('.insp', box);
+  if (!svg) return;
+  const vb = svg.viewBox.baseVal; const W = (vb && vb.width) || svg.getBBox().width || 800, H = (vb && vb.height) || svg.getBBox().height || 500;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.style.maxWidth = 'none';
+  const st = { k: 1, x: 0, y: 0 };
+  const aplicar = () => { inner.style.transform = `translate(${st.x}px,${st.y}px) scale(${st.k})`; if (zpct) zpct.textContent = Math.round(st.k * 100) + '%'; };
+  const fit = () => { const r = stage.getBoundingClientRect(); if (r.width < 40) return; st.k = Math.min(r.width / W, r.height / H, 1.35) * .94; st.x = (r.width - W * st.k) / 2; st.y = (r.height - H * st.k) / 2; aplicar(); };
+  const zoom = (f, cx, cy) => { const r = stage.getBoundingClientRect(); cx = cx ?? r.width / 2; cy = cy ?? r.height / 2; const k = Math.max(.2, Math.min(5, st.k * f)); st.x = cx - (cx - st.x) * (k / st.k); st.y = cy - (cy - st.y) * (k / st.k); st.k = k; aplicar(); };
+
+  // torna nós do Mermaid clicáveis no inspetor
+  $$('.node, .actor, .statediagram-state, .er.entityBox', svg).forEach((el) => el.classList.add('mm-node-hit'));
+
+  box.addEventListener('click', (e) => {
+    const a = e.target.dataset?.a;
+    if (a === 'in') zoom(1.2);
+    else if (a === 'out') zoom(1 / 1.2);
+    else if (a === 'fit') fit();
+    else if (a === '100') { st.k = 1; st.x = 14; st.y = 14; aplicar(); }
+    else if (a === 'full') { document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen(); }
+    else if (a === 'svg') { const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + svg.outerHTML; baixar((box.dataset.name || 'diagrama').replace(/[^a-z0-9_-]/gi, '_') + '.svg', xml, 'image/svg+xml'); }
+  });
+  stage.addEventListener('wheel', (e) => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : .89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  let d = null, moved = false;
+  stage.addEventListener('pointerdown', (e) => { d = { x: e.clientX - st.x, y: e.clientY - st.y, sx: e.clientX, sy: e.clientY }; moved = false; stage.classList.add('drag'); try { stage.setPointerCapture(e.pointerId); } catch {} });
+  stage.addEventListener('pointermove', (e) => { if (!d) return; if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 4) moved = true; st.x = e.clientX - d.x; st.y = e.clientY - d.y; aplicar(); });
+  stage.addEventListener('pointerup', (e) => {
+    if (!moved && insp) {
+      const node = e.target.closest?.('.mm-node-hit');
+      if (node) {
+        const lbl = node.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
+        const info = buscarDetalhe(lbl);
+        insp.innerHTML = info
+          ? `<div><b>${esc(lbl)}</b> ${tag(info.kind, 't-info')} — <span>${esc(info.text)}</span></div>`
+          : `<div><b>${esc(lbl)}</b> ${tag('Elemento do diagrama', 't-acc')}</div>`;
+      }
+    }
+    d = null; stage.classList.remove('drag');
+  });
+  stage.addEventListener('dblclick', fit);
+  document.addEventListener('fullscreenchange', () => setTimeout(fit, 60));
+  fit();
+}
+async function renderizarDiagramas(sec) {
+  if (!sec) return;
+  const pend = $$('.mmv:not([data-ok])', sec); if (!pend.length) return;
+  if (!window.__mermaid && !window.__mermaidFalhou) await new Promise((r) => window.addEventListener('mermaid-pronto', r, { once: true }));
+  for (const box of pend) {
+    box.dataset.ok = '1'; const inner = $('.inner', box), src = box.dataset.src;
+    if (!window.__mermaid) { inner.innerHTML = `<div class="mmerr">Mermaid indisponível (sem internet?). Fonte:<pre>${esc(src)}</pre></div>`; inner.style.position = 'static'; continue; }
+    try { const { svg } = await window.__mermaid.render('mm' + (++seq), src); inner.innerHTML = svg; inner.classList.remove('muted'); inner.style.padding = '0'; anexarViewer(box); }
+    catch (e) { inner.innerHTML = `<div class="mmerr">Erro no diagrama: ${esc(e.message || e)}<pre>${esc(src)}</pre></div>`; inner.style.position = 'static'; }
+  }
+}
+
+/* ---------- seções ---------- */
+const SECOES = [];
+const sec = (id, rotulo, vis, render, depois) => SECOES.push({ id, rotulo, vis, render, depois });
+
+sec('visao', 'Visão geral', () => true, () => {
+  const c = P.contexto || {}, m = P.meta || {}, st = estat();
+  const kp = (r, v) => `<div class="kpi"><small>${r}</small><b>${v}</b></div>`;
+  return titulo(m.nome, m.descricao, 'Resumo executivo para alinhar negócio, arquitetura e implementação.') +
+    `<p>${chip(m.tipo)}${chip(m.estado)}${tag('v' + (m.versao || '—'))}${tag(m.geradoEm)}</p>` +
+    `<div class="grid g4" style="margin:12px 0">${kp('Contextos', A(P.dominio?.contextos).length)}${kp('Entidades', A(P.dados?.entidades).length)}${kp('Diagramas', A(P.diagramas).length)}${kp('Regras', A(P.regras).length)}` +
+    `${kp('Decisões abertas', st.decAb)}${kp('Tarefas', st.concl + '/' + st.tot)}${kp('Riscos', A(P.riscos).length)}${kp('Auditoria aberta', st.audAb)}</div>` +
+    (m.baseExistente ? `<div class="card" style="margin-bottom:12px"><h4>Sistema existente</h4><p>${esc(m.baseExistente.resumo)}</p><p class="muted">${esc(m.baseExistente.repo || '')} ${esc(m.baseExistente.caminho || '')}</p></div>` : '') +
+    `<div class="grid g2"><div class="card"><h4>Problema</h4><p>${esc(c.problema)}</p></div><div class="card"><h4>Objetivos</h4>${ul(c.objetivos)}${A(c.naoObjetivos).length ? `<h4 style="margin-top:10px">Fora de escopo</h4>${ul(c.naoObjetivos)}` : ''}</div></div>` +
+    (A(c.atores).length ? `<h3>Atores</h3>${tbl(['Ator', 'Papel', 'Objetivos'], A(c.atores).map((a) => [`<b>${esc(a.nome)}</b>`, esc(a.papel), ul(a.objetivos)]))}` : '') +
+    (P.stack && Object.keys(P.stack).length ? `<h3>Stack</h3>${tbl(['Camada', 'Tecnologia'], Object.entries(P.stack).map(([k, v]) => [`<b>${esc(k)}</b>`, esc(v)]))}` : '') +
+    (A(c.principios).length ? `<h3>Princípios</h3><div class="grid g3">${A(c.principios).map((p) => `<div class="card item"><h4>${esc(p.titulo)}</h4><p>${esc(p.texto)}</p></div>`).join('')}</div>` : '') +
+    (A(c.restricoes).length || A(c.premissas).length ? `<div class="grid g2"><div class="card"><h4>Restrições</h4>${ul(c.restricoes)}</div><div class="card"><h4>Premissas</h4>${ul(c.premissas)}</div></div>` : '') +
+    (A(c.glossario).length ? `<h3>Glossário</h3>${tbl(['Termo', 'Definição'], A(c.glossario).map((g) => [`<b>${esc(g.termo)}</b>`, esc(g.definicao)]))}` : '') +
+    (A(c.fontes).length ? `<h3>Fontes</h3>${tbl(['Id', 'Fonte', 'Tipo'], A(c.fontes).map((f) => [esc(f.id), f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>` : esc(f.titulo), esc(f.tipo)]))}` : '');
+});
+
+sec('regras', 'Regras de negócio', () => A(P.regras).length, () => {
+  const origens = ['fato', 'inferencia', 'assumida', 'nao-confirmada'];
+  return titulo('Regras de negócio', 'Regras verificáveis com origem explícita.', 'EARS = QUANDO [gatilho], O SISTEMA DEVE [comportamento]. Regras "assumida" exigem validação de negócio.') +
+    `<div class="chips" id="fOrigem">${origens.map((o) => `<button aria-pressed="true" data-o="${o}">${o} (${A(P.regras).filter((r) => r.origem === o).length})</button>`).join('')}</div>` +
+    tbl(['Id', 'Área', 'Regra', 'Origem' + tip('fato = norma/doc; inferencia = deduzida; assumida = precisa validação'), 'Fonte', 'Aceite'], A(P.regras).map((r) => [`<span class="mono">${esc(r.id)}</span>`, esc(r.area), `${esc(r.enunciado)}${r.ears ? `<br><span class="muted">${esc(r.ears)}</span>` : ''}${r.delta ? '<br>' + chip(r.delta) : ''}`, chip(r.origem), esc(r.fonte), ul(r.aceite)]));
+}, () => {
+  $$('#fOrigem button').forEach((b) => b.onclick = () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); const on = $$('#fOrigem button[aria-pressed=true]').map((x) => x.dataset.o);
+    $$('#regras tbody tr').forEach((tr, i) => { tr.dataset.f = on.includes(A(P.regras)[i].origem) ? '' : 'x'; tr.style.display = tr.dataset.f ? 'none' : ''; }); });
+});
+
+sec('decisoes', 'Decisões', () => A(P.decisoes).length, () => {
+  const card = (d) => { const r = S.decisoes[d.id] || {}; return `<div class="card item" style="margin-bottom:12px" data-id="${esc(d.id)}">
+    <h4>${esc(d.id)} · ${esc(d.titulo)} <span data-st>${chip(statusD(d))}</span> ${chip(d.fonte)} ${tip(d.impacto || 'Decisão arquitetural estilo ADR')}</h4>${d.pergunta ? `<p>${esc(d.pergunta)}</p>` : ''}
+    <div class="opt">${A(d.opcoes).map((o) => `<div class="${o.nome === d.recomendacao ? 'rec' : ''}"><b>${esc(o.nome)}</b> ${o.nome === d.recomendacao ? tag('recomendada', 't-acc') : ''}${A(o.vantagens).length ? `<ul>${A(o.vantagens).map((x) => `<li class="pro">${esc(x)}</li>`).join('')}</ul>` : ''}${A(o.desvantagens).length ? `<ul>${A(o.desvantagens).map((x) => `<li class="con">${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('')}</div>
+    ${d.impacto ? `<p class="muted"><b>Impacto:</b> ${esc(d.impacto)}</p>` : ''}
+    <div class="grid g2"><label>Decisão<textarea data-k="decisao" placeholder="Escolha, ou escreva a sua">${esc(r.decisao ?? d.decisao ?? '')}</textarea></label>
+    <label>Observação<textarea data-k="observacao">${esc(r.observacao ?? d.observacao ?? '')}</textarea></label></div>
+    <p><label>Status <select data-k="status">${['aberta', 'decidida', 'revisar'].map((s) => `<option ${statusD(d) === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></p></div>`; };
+  return titulo('Decisões (ADRs)', 'Opções, trade-offs e recomendação. Responda aqui e baixe o JSON atualizado.') + barraRespostas() + A(P.decisoes).map(card).join('');
+}, () => ligarCampos('#decisoes', S.decisoes));
+
+sec('togaf', 'TOGAF', () => P.arquitetura && (P.arquitetura.togaf || A(P.arquitetura.opcoes).length), () => {
+  const t = P.arquitetura?.togaf || {};
+  const fasesTogaf = [
+    ['preliminar', 'Preliminar: Princípios e Capacidade', 'Define restrições de time/VPS e princípios que governam todas as decisões.'],
+    ['visao', 'Fase A: Visão de Arquitetura', 'Alinha stakeholders, KPIs mensuráveis e escopo do MVP.'],
+    ['negocio', 'Fase B: Arquitetura de Negócio', 'Mapeia fluxos de valor, atores e segregação regulatória (SoD).'],
+    ['dados', 'Fase C: Arquitetura de Dados', 'Define entidades, precisão numérica, particionamento e retenção.'],
+    ['aplicacao', 'Fase C: Arquitetura de Aplicações', 'Define módulos, ACLs externas e contratos de API/mensageria.'],
+    ['tecnologia', 'Fase D: Arquitetura de Tecnologia', 'Stack, rede, KMS/segredos, Kubernetes/Docker e observabilidade.'],
+    ['migracao', 'Fases E/F: Oportunidades e Migração', 'Gatilhos objetivos de evolução (ex: fila simples -> broker dedicado).'],
+    ['governanca', 'Fases G/H: Governança e Mudança', 'Fitness functions no CI, paridade de código e gestão de mudanças.']
+  ];
+  return titulo('TOGAF ADM', 'Cada fase do Architecture Development Method aplicada de forma enxuta ao projeto.', 'TOGAF ADM organiza a arquitetura em 4 domínios (Negócio, Dados, Aplicação, Tecnologia) com governança contínua.') +
+    `<div class="grid g2">${fasesTogaf.filter(([k]) => t[k]).map(([k, r, desc]) => {
+      const f = typeof t[k] === 'string' ? { resumo: t[k] } : t[k];
+      return `<div class="card item"><h4>${esc(r)} ${tip(desc)}</h4><p>${esc(f.resumo)}</p>${A(f.entregaveis).length ? `<b>Entregáveis</b>${ul(f.entregaveis)}` : ''}${A(f.decisoes).length ? `<b>Decisões</b>${ul(f.decisoes)}` : ''}</div>`;
+    }).join('')}</div>` +
+    (A(P.arquitetura?.opcoes).length ? `<h3>Opções de arquitetura</h3><div class="grid g3">${A(P.arquitetura.opcoes).map((o) => `<div class="card item" style="${o.recomendada ? 'border-color:var(--acc)' : ''}"><h4>${esc(o.nome)} ${o.recomendada ? tag('recomendada', 't-acc') : ''}</h4><p class="muted">${esc(o.paraQuando)}</p>${A(o.pros).length ? `<ul>${A(o.pros).map((x) => `<li class="pro">${esc(x)}</li>`).join('')}</ul>` : ''}${A(o.contras).length ? `<ul>${A(o.contras).map((x) => `<li class="con">${esc(x)}</li>`).join('')}</ul>` : ''}</div>`).join('')}</div>` : '');
+});
+
+sec('c4', 'C4 Model', () => A(P.diagramas).some((d) => ['contexto', 'container', 'componente', 'micro'].includes(d.tipo)), () => {
+  const lvls = [
+    ['contexto', 'L1 · Contexto', 'Mostra quem usa o sistema e com quais sistemas externos ele se integra.'],
+    ['container', 'L2 · Containers', 'Mostra processos implantáveis (Web, API, Worker, Banco, Fila).'],
+    ['componente', 'L3 · Componentes', 'Mostra os módulos internos dentro de cada container.'],
+    ['micro', 'L4 · Código', 'Interfaces, classes e assinaturas críticas de implementação.']
+  ];
+  const dgs = A(P.diagramas).filter((d) => ['contexto', 'container', 'componente', 'micro'].includes(d.tipo));
+  return titulo('C4 Model (L1 → L4)', 'Zoom progressivo da arquitetura: do contexto de negócio até os módulos e código.', 'Use as sub-abas para navegar entre os níveis de abstração do C4.') +
+    `<div class="subtabs" id="c4Tabs">${lvls.map(([k, lbl, tp], i) => `<button type="button" aria-selected="${i === 0}" data-c4="${k}" title="${esc(tp)}">${esc(lbl)} (${dgs.filter((d) => d.tipo === k).length})</button>`).join('')}</div>` +
+    dgs.map((d) => `<div class="card item c4d" data-t="${esc(d.tipo)}" style="margin-bottom:14px"><h4>${esc(d.titulo)} ${chip(d.tipo)} ${tip(lvls.find((x) => x[0] === d.tipo)?.[2])}</h4>${d.descricao ? `<p class="muted">${esc(d.descricao)}</p>` : ''}${bloco(d.mermaid, d.titulo)}${ul(d.notas)}</div>`).join('');
+}, () => {
+  const btns = $$('#c4Tabs button');
+  const sel = (t) => { btns.forEach((b) => b.setAttribute('aria-selected', b.dataset.c4 === t)); $$('#c4 .c4d').forEach((c) => c.style.display = c.dataset.t === t ? '' : 'none'); renderizarDiagramas($('#c4')); };
+  btns.forEach((b) => b.onclick = () => sel(b.dataset.c4));
+  const first = btns.find((b) => !b.textContent.endsWith('(0)')) || btns[0];
+  if (first) sel(first.dataset.c4);
+});
+
+sec('uml', 'UML', () => A(P.diagramas).some((d) => ['sequencia', 'estados', 'fluxo', 'macro'].includes(d.tipo)) || A(P.dados?.estados).length, () => {
+  const seqs = A(P.diagramas).filter((d) => d.tipo === 'sequencia');
+  const flxs = A(P.diagramas).filter((d) => d.tipo === 'fluxo' || d.tipo === 'macro');
+  const ests = A(P.diagramas).filter((d) => d.tipo === 'estados');
+  const genEst = A(P.dados?.estados);
+  return titulo('Diagramas UML (Sequência, Estados & Fluxos)', 'Comportamento temporal, transições de estado e fluxos operacionais.', 'Sequência = ordem das chamadas; Estados = transições válidas; Fluxos = caminho de ponta a ponta.') +
+    `<div class="subtabs" id="umlTabs">
+      <button type="button" aria-selected="true" data-u="seq">Sequência (${seqs.length})</button>
+      <button type="button" aria-selected="false" data-u="est">Estados (${ests.length + genEst.length})</button>
+      <button type="button" aria-selected="false" data-u="flx">Fluxos (${flxs.length})</button>
+    </div>` +
+    `<div class="umlp" data-u="seq">${seqs.map((d) => `<div class="card item" style="margin-bottom:14px"><h4>${esc(d.titulo)} ${chip(d.tipo)}</h4>${d.descricao ? `<p class="muted">${esc(d.descricao)}</p>` : ''}${bloco(d.mermaid, d.titulo)}</div>`).join('') || '<p class="muted">Nenhum diagrama de sequência.</p>'}</div>` +
+    `<div class="umlp" data-u="est" style="display:none">${ests.map((d) => `<div class="card item" style="margin-bottom:14px"><h4>${esc(d.titulo)}</h4>${bloco(d.mermaid, d.titulo)}</div>`).join('')}${genEst.map((m) => `<div class="card item" style="margin-bottom:14px"><h4>${esc(m.nome)} ${tag(m.entidade)}</h4>${bloco(estadosDiagrama(m), m.nome)}</div>`).join('')}</div>` +
+    `<div class="umlp" data-u="flx" style="display:none">${flxs.map((d) => `<div class="card item" style="margin-bottom:14px"><h4>${esc(d.titulo)} ${chip(d.tipo)}</h4>${d.descricao ? `<p class="muted">${esc(d.descricao)}</p>` : ''}${bloco(d.mermaid, d.titulo)}</div>`).join('') || '<p class="muted">Nenhum fluxo cadastrado.</p>'}</div>`;
+}, () => {
+  const btns = $$('#umlTabs button');
+  btns.forEach((b) => b.onclick = () => {
+    btns.forEach((x) => x.setAttribute('aria-selected', x === b));
+    $$('#uml .umlp').forEach((p) => p.style.display = p.dataset.u === b.dataset.u ? '' : 'none');
+    renderizarDiagramas($('#uml'));
+  });
+});
+
+sec('dominio', 'Domínio (DDD)', () => A(P.dominio?.contextos).length, () => {
+  const d = P.dominio;
+  return titulo('Domínio (DDD)', 'Contextos delimitados, agregados e contratos entre módulos.', 'Linha cheia = chamada síncrona; tracejada = evento/fila assíncrona.') +
+    (A(d.subdominios).length ? `<p>${A(d.subdominios).map((s) => tag(`${s.nome} · ${s.tipo}`, s.tipo === 'core' ? 't-acc' : '')).join('')}</p>` : '') +
+    `<h3>Mapa de contextos</h3>${bloco(mapaContextos(), 'mapa-contextos')}<h3>Contextos</h3><div class="grid g2">${A(d.contextos).map((c) => `<div class="card item"><h4>${esc(c.nome)} ${chip(c.estado)}${chip(c.delta)}</h4><p>${esc(c.descricao)}</p>${A(c.responsabilidades).length ? `<b>Responsabilidades</b>${ul(c.responsabilidades)}` : ''}${A(c.features).length ? `<p><b>Features:</b> ${A(c.features).map((f) => `<code>${esc(f)}</code>`).join(' ')}</p>` : ''}${A(c.camadas).length ? `<p class="muted">Camadas: ${esc(c.camadas.join(' · '))}</p>` : ''}${A(c.depende).length ? `<p class="muted">Depende de: ${A(c.depende).map((x) => `${esc(x.id)} (${esc(x.tipo)}${x.rotulo ? ': ' + esc(x.rotulo) : ''})`).join(', ')}</p>` : ''}</div>`).join('')}</div>` +
+    (A(d.agregados).length ? `<h3>Agregados e invariantes ${tip('Invariante = regra que deve ser verdadeira ao final de toda transação.')}</h3>${tbl(['Contexto', 'Agregado', 'Invariantes'], A(d.agregados).map((a) => [esc(a.contexto), `<b>${esc(a.nome)}</b>`, ul(a.invariantes)]))}` : '') +
+    (A(d.padroes).length ? `<h3>Padrões de projeto</h3>${tbl(['Padrão', 'Onde', 'Por quê'], A(d.padroes).map((p) => [`<b>${esc(p.nome)}</b>`, esc(p.onde), esc(p.porque)]))}` : '');
+});
+
+sec('dados', 'Dados e estados', () => A(P.dados?.entidades).length || A(P.dados?.estados).length, () => {
+  const d = P.dados || {};
+  return titulo('Dados e estados', d.motor ? `Motor: ${d.motor}` : '') +
+    (A(d.entidades).length ? `<h3>DER</h3>${bloco(erDiagrama(), 'der')}<h3>Entidades</h3>${A(d.entidades).map((e) => `<details class="item"><summary><b>${esc(e.schema ? e.schema + '.' : '')}${esc(e.nome)}</b> ${chip(e.delta)}${tag(e.contexto)} <span class="muted">${esc(e.descricao || '')}</span></summary>${tbl(['Coluna', 'Tipo', 'Chaves', 'Nulo', 'Nota'], A(e.colunas).map((c) => [`<code>${esc(c.nome)}</code>`, esc(c.tipo), [c.pk && tag('PK', 't-acc'), c.fk && tag('FK → ' + c.fk, 't-info'), c.unico && tag('UQ')].filter(Boolean).join(''), c.nulo ? 'sim' : 'não', esc(c.nota)]))}${A(e.indices).length ? `<b>Índices</b>${ul(e.indices)}` : ''}${A(e.constraints).length ? `<b>Constraints</b>${ul(e.constraints)}` : ''}</details>`).join('')}` : '') +
+    (A(d.estados).length ? `<h3>Máquinas de estado</h3>${A(d.estados).map((m) => `<div class="item"><h4>${esc(m.nome)} ${tag(m.entidade)}</h4>${bloco(estadosDiagrama(m), m.nome)}${tbl(['Estado', 'Rank', 'Terminal', 'Descrição'], A(m.estados).map((s) => [`<b>${esc(s.nome)}</b>`, esc(s.rank), s.terminal ? tag('terminal', 't-bad') : '', esc(s.descricao)]))}</div>`).join('')}` : '') +
+    (A(d.regrasDeIntegridade).length ? `<h3>Regras de integridade</h3>${ul(d.regrasDeIntegridade)}` : '');
+});
+
+sec('diagramas', 'Diagramas', () => A(P.diagramas).length, () => {
+  const tipos = [...new Set(A(P.diagramas).map((d) => d.tipo))];
+  return titulo('Todos os diagramas', 'Visão consolidada com zoom, arraste, tela cheia, inspetor e exportação SVG.') +
+    `<div class="chips" id="fTipo"><button aria-pressed="true" data-t="*">todos (${A(P.diagramas).length})</button>${tipos.map((t) => `<button aria-pressed="false" data-t="${esc(t)}">${esc(t)} (${A(P.diagramas).filter((d) => d.tipo === t).length})</button>`).join('')}</div>` +
+    A(P.diagramas).map((d) => `<div class="card item dg" data-t="${esc(d.tipo)}" style="margin-bottom:14px"><h4>${esc(d.titulo)} ${chip(d.tipo)}${chip(d.delta)}</h4>${d.descricao ? `<p class="muted">${esc(d.descricao)}</p>` : ''}${bloco(d.mermaid, d.titulo)}${ul(d.notas)}</div>`).join('');
+}, () => $$('#fTipo button').forEach((b) => b.onclick = () => { $$('#fTipo button').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); $$('#diagramas .dg').forEach((c) => c.style.display = b.dataset.t === '*' || c.dataset.t === b.dataset.t ? '' : 'none'); renderizarDiagramas($('#diagramas')); }));
+
+sec('arquitetura', 'Garantias & Infra', () => P.arquitetura && (A(P.arquitetura.garantias).length || A(P.arquitetura.qualidade).length || P.arquitetura.infra), () => {
+  const a = P.arquitetura;
+  return titulo('Garantias, Qualidade & Infraestrutura', 'Como o sistema garante consistência, segurança, observabilidade e entrega.') +
+    (A(a.garantias).length ? `<h3>Garantias ${tip('Mecanismos concretos contra duplicidade, perda de dados e falhas de rede.')}</h3>${tbl(['Tema', 'Objetivo', 'Mecanismo', 'Como se verifica'], A(a.garantias).map((g) => [`<b>${esc(g.tema)}</b>`, esc(g.objetivo), esc(g.mecanismo), esc(g.verificacao)]))}` : '') +
+    (A(a.qualidade).length ? `<h3>Atributos de qualidade</h3>${tbl(['Atributo', 'Meta', 'Como'], A(a.qualidade).map((g) => [`<b>${esc(g.atributo)}</b>`, esc(g.meta), esc(g.como)]))}` : '') +
+    (a.infra ? `<h3>Infraestrutura e entrega</h3><div class="grid g2"><div class="card"><h4>Ambientes</h4>${ul(a.infra.ambientes)}<p>${esc(a.infra.implantacao)}</p></div><div class="card"><h4>CI/CD</h4>${ul(a.infra.cicd)}</div></div>` : '') +
+    (A(a.seguranca).length || A(a.observabilidade).length ? `<div class="grid g2"><div class="card"><h4>Segurança</h4>${ul(a.seguranca)}</div><div class="card"><h4>Observabilidade</h4>${ul(a.observabilidade)}</div></div>` : '');
+});
+
+sec('roadmap', 'Roadmap', () => fases.length, () => {
+  const st = estat(); const ctxs = [...new Set(tarefas.map((t) => t.contexto).filter(Boolean))];
+  return titulo('Roadmap', 'Fases com critério de saída e tarefas autocontidas.') +
+    `<div class="card" style="margin-bottom:12px"><b id="rmPct">${st.pct}%</b> concluído · <span id="rmCnt">${st.concl}/${st.tot}</span> tarefas<div class="bar" style="margin-top:6px"><i id="rmBar" style="width:${st.pct}%"></i></div></div>` +
+    `<div class="tools"><label>Status <select id="fSt"><option value="">todos</option>${['pendente', 'em_andamento', 'concluida', 'bloqueada'].map((s) => `<option>${s}</option>`).join('')}</select></label><label>Contexto <select id="fCx"><option value="">todos</option>${ctxs.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label></div>` +
+    fases.map((f) => `<details open class="item"><summary><b>${esc(f.id)} · ${esc(f.titulo)}</b> <span class="muted" data-fp="${esc(f.id)}"></span></summary><p class="muted">${esc(f.objetivo)}${A(f.dependeDe).length ? ' · depende de ' + A(f.dependeDe).map(esc).join(', ') : ''}</p>${A(f.saida).length ? `<p><b>Saída:</b></p>${ul(f.saida)}` : ''}` +
+      tbl(['Tarefa', 'Contexto', 'Est.', 'Status', 'Pronto quando'], A(f.tarefas).map((t) => [`<b>${esc(t.id)}</b> ${esc(t.titulo)}${t.delta ? ' ' + chip(t.delta) : ''}<br><span class="muted">${esc(t.descricao)}</span>${A(t.dependeDe).length ? `<br><span class="muted">depende de: ${A(t.dependeDe).map(esc).join(', ')}</span>` : ''}${A(t.artefatos).length ? `<br><span class="muted">artefatos: ${A(t.artefatos).map((x) => `<code>${esc(x)}</code>`).join(' ')}</span>` : ''}${t.evidencia ? `<br>${tag('evidência', 't-ok')} <span class="muted">${esc(t.evidencia)}</span>` : ''}`, esc(t.contexto), esc(t.estimativa), `<select data-t="${esc(t.id)}">${['pendente', 'em_andamento', 'concluida', 'bloqueada'].map((s) => `<option ${statusT(t) === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`, ul(t.criterioDePronto)])).replace(/<tr class="item">/g, '<tr class="item tr-t">') + `</details>`).join('');
+}, () => {
+  const atualizar = () => { const st = estat(); $('#rmPct').textContent = st.pct + '%'; $('#rmCnt').textContent = st.concl + '/' + st.tot; $('#rmBar').style.width = st.pct + '%';
+    fases.forEach((f) => { const el = $(`[data-fp="${f.id}"]`); if (el) el.textContent = `${A(f.tarefas).filter((t) => statusT(t) === 'concluida').length}/${A(f.tarefas).length}`; }); };
+  const filtrar = () => { const s = $('#fSt').value, c = $('#fCx').value; tarefas.forEach((t) => { const tr = $(`select[data-t="${t.id}"]`)?.closest('tr'); if (tr) tr.style.display = (!s || statusT(t) === s) && (!c || t.contexto === c) ? '' : 'none'; }); };
+  $$('select[data-t]').forEach((s) => s.onchange = () => { S.tarefas[s.dataset.t] = s.value; salvar(); atualizar(); filtrar(); });
+  $('#fSt').onchange = filtrar; $('#fCx').onchange = filtrar; atualizar();
+});
+
+sec('riscos', 'Riscos e perguntas', () => A(P.riscos).length || A(P.perguntasAbertas).length, () =>
+  titulo('Riscos e perguntas abertas') +
+  (A(P.riscos).length ? tbl(['Risco', 'Severidade', 'Descrição', 'Mitigação'], A(P.riscos).map((r) => [`<b>${esc(r.id)}</b> ${esc(r.titulo)}`, chip(r.severidade), esc(r.descricao), esc(r.mitigacao)])) : '') +
+  (A(P.perguntasAbertas).length ? `<h3>Perguntas abertas</h3>${A(P.perguntasAbertas).map((p) => `<div class="card item" style="margin-bottom:10px" data-id="${esc(p.id)}"><h4>${esc(p.id)} · ${esc(p.pergunta)}</h4>${p.recomendacao ? `<p>${tag('recomendação', 't-acc')} ${esc(p.recomendacao)}</p>` : ''}${p.impacto ? `<p class="muted">Impacto: ${esc(p.impacto)}</p>` : ''}<textarea data-k="resposta" placeholder="Sua resposta">${esc(S.perguntas[p.id]?.resposta ?? p.resposta ?? '')}</textarea></div>`).join('')}` : ''),
+  () => ligarCampos('#riscos', S.perguntas));
+
+sec('auditoria', 'Auditoria', () => A(P.auditoria?.itens).length, () => {
+  const it = A(P.auditoria.itens);
+  return titulo('Auditoria do plano', `Achados priorizados: MUST bloqueia, SHOULD entra no roadmap, NICE é melhoria.${P.auditoria.executadaEm ? ' Executada em ' + P.auditoria.executadaEm + '.' : ''}`) +
+    `<p>${['MUST', 'SHOULD', 'NICE'].map((s) => `${chip(s)} ${it.filter((x) => x.severidade === s).length}`).join(' &nbsp; ')}</p>` +
+    tbl(['Id', 'Área', 'Severidade', 'Achado', 'Ação', 'Status'], it.map((a) => [esc(a.id), esc(a.area), chip(a.severidade), esc(a.achado), esc(a.acao), `<select data-au="${esc(a.id)}">${['aberto', 'resolvido', 'aceito'].map((s) => `<option ${(S.auditoria[a.id] ?? a.status ?? 'aberto') === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`]));
+}, () => $$('select[data-au]').forEach((s) => s.onchange = () => { S.auditoria[s.dataset.au] = s.value; salvar(); }));
+
+sec('verificacao', 'Verificação', () => P.verificacao && (A(P.verificacao.gates).length || A(P.verificacao.suites).length), () =>
+  titulo('Verificação', 'O que prova que o sistema funciona e o que bloqueia o merge.') + (A(P.verificacao.gates).length ? `<h3>Gates obrigatórios</h3>${ul(P.verificacao.gates)}` : '') +
+  (A(P.verificacao.suites).length ? tbl(['Suíte', 'Comando / Tipo', 'Cobre'], A(P.verificacao.suites).map((s) => [`<b>${esc(s.nome)}</b>`, esc(s.comando || s.tipo), ul(s.cobre)])) : ''));
+
+sec('interfaces', 'Interfaces', () => A(P.interfaces).length, () =>
+  titulo('Interfaces', 'APIs, webhooks, eventos e filas.') + tbl(['Nome', 'Tipo', 'Contexto', 'Descrição', 'Entrada', 'Saída'], A(P.interfaces).map((i) => [`<code>${esc(i.nome)}</code>`, chip(i.tipo), esc(i.contexto), esc(i.descricao), esc(i.entrada), esc(i.saida)])));
+
+sec('json', 'JSON', () => true, () => titulo('JSON do plano', 'Fonte única consumida por IAs. "Baixar plano atualizado" inclui respostas e status.') +
+  `<div class="tools"><button class="b pri" id="bBaixar2">Baixar plano atualizado</button><button class="b" id="bCopiar">Copiar</button></div><pre id="jsonPre"></pre>`, () => {
+  $('#jsonPre').textContent = JSON.stringify(planoAtualizado(), null, 2);
+  $('#bBaixar2').onclick = baixarPlano;
+  $('#bCopiar').onclick = () => navigator.clipboard?.writeText(JSON.stringify(planoAtualizado(), null, 2));
+});
+
+/* ---------- estado, exportação, importação ---------- */
+function estat() {
+  const concl = tarefas.filter((t) => statusT(t) === 'concluida').length;
+  return { tot: tarefas.length, concl, pct: tarefas.length ? Math.round(concl / tarefas.length * 100) : 0, decAb: A(P.decisoes).filter((d) => statusD(d) !== 'decidida').length,
+    audAb: A(P.auditoria?.itens).filter((a) => (S.auditoria[a.id] ?? a.status ?? 'aberto') === 'aberto').length };
+}
+function ligarCampos(raiz, alvo) {
+  $$(raiz + ' [data-id]').forEach((card) => $$('[data-k]', card).forEach((el) => el.addEventListener('input', () => {
+    const id = card.dataset.id; alvo[id] = alvo[id] || {}; alvo[id][el.dataset.k] = el.value; salvar();
+    const cht = $('[data-st]', card); if (cht && el.dataset.k === 'status') cht.innerHTML = chip(el.value);
+    if (el.dataset.k === 'decisao' && el.value && (!alvo[id].status || alvo[id].status === 'aberta')) { alvo[id].status = 'decidida'; const s = $('select[data-k=status]', card); if (s) s.value = 'decidida'; if (cht) cht.innerHTML = chip('decidida'); salvar(); }
+  })));
+}
+function planoAtualizado() {
+  const c = JSON.parse(JSON.stringify(P));
+  A(c.decisoes).forEach((d) => { const r = S.decisoes[d.id]; if (!r) return; if (r.decisao != null) d.decisao = r.decisao; if (r.observacao != null) d.observacao = r.observacao; if (r.status) d.status = r.status; if (r.decisao) d.fonte = 'usuario'; });
+  A(c.fases).forEach((f) => A(f.tarefas).forEach((t) => { if (S.tarefas[t.id]) t.status = S.tarefas[t.id]; }));
+  A(c.perguntasAbertas).forEach((p) => { const r = S.perguntas[p.id]; if (r && r.resposta != null) p.resposta = r.resposta; });
+  if (c.auditoria) A(c.auditoria.itens).forEach((a) => { if (S.auditoria[a.id]) a.status = S.auditoria[a.id]; });
+  return c;
+}
+function baixar(nome, texto, tipo = 'application/json') { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([texto], { type: tipo })), download: nome }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const baixarPlano = () => baixar('ottoplan.json', JSON.stringify(planoAtualizado(), null, 2));
+function barraRespostas() {
+  return `<div class="tools"><button class="b pri" id="bBaixar">Baixar plano atualizado</button><button class="b" id="bExp">Exportar só as respostas</button><label class="b" style="cursor:pointer">Importar respostas<input id="bImp" type="file" accept=".json" hidden></label><span class="sp"></span><span class="muted" id="decCnt"></span></div>`;
+}
+function ligarBarra() {
+  const cnt = () => { const el = $('#decCnt'); if (el) el.textContent = estat().decAb + ' decisão(ões) em aberto'; }; cnt();
+  const b = $('#bBaixar'); if (!b) return; b.onclick = baixarPlano;
+  $('#bExp').onclick = () => baixar('respostas.json', JSON.stringify({ decisoes: S.decisoes, perguntas: S.perguntas }, null, 2));
+  $('#bImp').onchange = async (e) => { try { const o = JSON.parse(await e.target.files[0].text()); Object.assign(S.decisoes, o.decisoes || {}); Object.assign(S.perguntas, o.perguntas || {}); salvar(); location.reload(); } catch (x) { alert('Arquivo inválido: ' + x.message); } };
+  document.addEventListener('input', cnt);
+}
+
+/* ---------- montagem ---------- */
+$('#hTitulo').textContent = P.meta?.nome || 'Plano'; $('#hDesc').textContent = P.meta?.descricao || '';
+const visiveis = SECOES.filter((s) => { try { return s.vis(); } catch { return false; } });
+$('#tabs').innerHTML = visiveis.map((s) => `<button role="tab" data-s="${s.id}" aria-selected="false">${esc(s.rotulo)}</button>`).join('');
+$('#conteudo').innerHTML = visiveis.map((s) => { let h = ''; try { h = s.render(); } catch (e) { h = `<div class="warnbox">Falha ao montar "${esc(s.rotulo)}": ${esc(e.message)}</div>`; } return `<section id="${s.id}">${h}</section>`; }).join('');
+const montadas = new Set();
+function abrir(id) {
+  const s = visiveis.find((x) => x.id === id) || visiveis[0];
+  $$('section').forEach((x) => x.classList.toggle('on', x.id === s.id)); $$('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.s === s.id));
+  if (!montadas.has(s.id)) { montadas.add(s.id); try { s.depois && s.depois(); } catch (e) { console.error(e); } if (s.id === 'decisoes') ligarBarra(); }
+  if (s.id === 'json') $('#jsonPre').textContent = JSON.stringify(planoAtualizado(), null, 2);
+  history.replaceState(null, '', '#' + s.id); $('#busca').value = ''; filtrar('');
+  renderizarDiagramas($('#' + s.id));
+}
+function filtrar(t) { const secAtual = $('section.on'); if (!secAtual) return; t = t.toLowerCase(); $$('.item', secAtual).forEach((el) => { el.style.display = !t || el.textContent.toLowerCase().includes(t) ? '' : 'none'; }); }
+$('#busca').addEventListener('input', (e) => filtrar(e.target.value));
+$('#tabs').addEventListener('click', (e) => { if (e.target.dataset.s) abrir(e.target.dataset.s); });
+window.addEventListener('hashchange', () => abrir(location.hash.slice(1)));
+abrir(location.hash.slice(1));
+</script>
+</body>
+</html>

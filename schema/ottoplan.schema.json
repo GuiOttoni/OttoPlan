@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/GuiOttoni/OttoPlan/schema/ottoplan.schema.json",
+  "title": "OttoPlan v1.0",
+  "description": "Plano estruturado para leitura por IA. A validação completa (referências cruzadas, ciclos, mermaid) é feita por scripts/ottoplan.mjs validate.",
+  "type": "object",
+  "required": ["schemaVersion", "meta", "contexto", "decisoes", "fases", "riscos"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "meta": {
+      "type": "object",
+      "required": ["id", "nome", "tipo"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "nome": { "type": "string" },
+        "descricao": { "type": "string" },
+        "tipo": { "enum": ["sistema", "feature", "migracao", "auditoria"] },
+        "estado": { "type": "string" },
+        "versao": { "type": "string" },
+        "geradoEm": { "type": "string" },
+        "baseExistente": {
+          "type": "object",
+          "description": "Obrigatório em tipo=feature: o sistema que já existe.",
+          "properties": { "resumo": { "type": "string" }, "repo": { "type": "string" }, "caminho": { "type": "string" }, "stack": { "type": "string" } }
+        }
+      }
+    },
+    "contexto": {
+      "type": "object",
+      "required": ["problema"],
+      "properties": {
+        "problema": { "type": "string" },
+        "objetivos": { "type": "array", "items": { "type": "string" } },
+        "naoObjetivos": { "type": "array", "items": { "type": "string" } },
+        "atores": { "type": "array", "items": { "type": "object", "properties": { "nome": { "type": "string" }, "papel": { "type": "string" }, "objetivos": { "type": "array", "items": { "type": "string" } } } } },
+        "principios": { "type": "array", "items": { "type": "object", "properties": { "titulo": { "type": "string" }, "texto": { "type": "string" } } } },
+        "restricoes": { "type": "array", "items": { "type": "string" } },
+        "premissas": { "type": "array", "items": { "type": "string" } },
+        "glossario": { "type": "array", "items": { "type": "object", "required": ["termo", "definicao"], "properties": { "termo": { "type": "string" }, "definicao": { "type": "string" } } } },
+        "fontes": { "type": "array", "items": { "type": "object", "required": ["id", "titulo"], "properties": { "id": { "type": "string" }, "titulo": { "type": "string" }, "url": { "type": "string" }, "tipo": { "type": "string" } } } }
+      }
+    },
+    "stack": { "type": "object", "additionalProperties": { "type": "string" } },
+    "decisoes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "titulo", "status"],
+        "properties": {
+          "id": { "type": "string" }, "titulo": { "type": "string" }, "pergunta": { "type": "string" },
+          "opcoes": { "type": "array", "items": { "type": "object", "required": ["nome"], "properties": { "nome": { "type": "string" }, "vantagens": { "type": "array", "items": { "type": "string" } }, "desvantagens": { "type": "array", "items": { "type": "string" } } } } },
+          "recomendacao": { "type": "string" }, "decisao": { "type": "string" }, "observacao": { "type": "string" }, "impacto": { "type": "string" },
+          "status": { "enum": ["aberta", "decidida", "revisar"] },
+          "fonte": { "enum": ["usuario", "recomendacao", "proposta"] }
+        }
+      }
+    },
+    "regras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "enunciado", "origem"],
+        "properties": {
+          "id": { "type": "string" }, "area": { "type": "string" }, "enunciado": { "type": "string" },
+          "ears": { "type": "string", "description": "Forma testável: QUANDO <evento>, O SISTEMA DEVE <resposta>." },
+          "origem": { "enum": ["fato", "inferencia", "assumida", "nao-confirmada"] },
+          "fonte": { "type": "string" }, "aceite": { "type": "array", "items": { "type": "string" } },
+          "delta": { "enum": ["novo", "alterado", "removido", "existente"] }
+        }
+      }
+    },
+    "dominio": { "type": "object" },
+    "dados": { "type": "object" },
+    "diagramas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "titulo", "tipo", "mermaid"],
+        "properties": {
+          "id": { "type": "string" }, "titulo": { "type": "string" }, "descricao": { "type": "string" },
+          "tipo": { "enum": ["macro", "contexto", "container", "componente", "sequencia", "micro", "estados", "fluxo", "implantacao", "er", "outro"] },
+          "mermaid": { "type": "string" }, "notas": { "type": "array", "items": { "type": "string" } },
+          "delta": { "enum": ["novo", "alterado", "removido", "existente"] }
+        }
+      }
+    },
+    "arquitetura": { "type": "object" },
+    "interfaces": { "type": "array", "items": { "type": "object", "required": ["nome", "tipo"], "properties": { "nome": { "type": "string" }, "tipo": { "type": "string" }, "contexto": { "type": "string" }, "descricao": { "type": "string" }, "entrada": { "type": "string" }, "saida": { "type": "string" } } } },
+    "fases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "titulo", "objetivo", "tarefas"],
+        "properties": {
+          "id": { "type": "string" }, "titulo": { "type": "string" }, "objetivo": { "type": "string" },
+          "dependeDe": { "type": "array", "items": { "type": "string" } },
+          "saida": { "type": "array", "items": { "type": "string" } },
+          "tarefas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "titulo", "status"],
+              "properties": {
+                "id": { "type": "string" }, "titulo": { "type": "string" }, "descricao": { "type": "string" }, "contexto": { "type": "string" },
+                "estimativa": { "enum": ["P", "M", "G"] },
+                "status": { "enum": ["pendente", "em_andamento", "concluida", "bloqueada"] },
+                "dependeDe": { "type": "array", "items": { "type": "string" } },
+                "criterioDePronto": { "type": "array", "items": { "type": "string" } },
+                "artefatos": { "type": "array", "items": { "type": "string" } },
+                "evidencia": { "type": "string" },
+                "delta": { "enum": ["novo", "alterado", "removido", "existente"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "riscos": { "type": "array", "items": { "type": "object", "required": ["id", "titulo", "severidade"], "properties": { "id": { "type": "string" }, "titulo": { "type": "string" }, "descricao": { "type": "string" }, "severidade": { "enum": ["baixa", "media", "alta", "critica"] }, "mitigacao": { "type": "string" } } } },
+    "perguntasAbertas": { "type": "array", "items": { "type": "object", "required": ["id", "pergunta"], "properties": { "id": { "type": "string" }, "pergunta": { "type": "string" }, "recomendacao": { "type": "string" }, "impacto": { "type": "string" }, "resposta": { "type": "string" } } } },
+    "verificacao": { "type": "object" },
+    "auditoria": {
+      "type": "object",
+      "properties": {
+        "executadaEm": { "type": "string" },
+        "itens": { "type": "array", "items": { "type": "object", "required": ["id", "achado", "severidade"], "properties": { "id": { "type": "string" }, "area": { "type": "string" }, "achado": { "type": "string" }, "severidade": { "enum": ["MUST", "SHOULD", "NICE"] }, "acao": { "type": "string" }, "status": { "enum": ["aberto", "resolvido", "aceito"] } } } }
+      }
+    }
+  }
+}

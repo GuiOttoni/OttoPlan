@@ -1,0 +1,14 @@
+{
+  "name": "ottoplan",
+  "owner": { "name": "GuiOttoni" },
+  "metadata": { "description": "OttoPlan: planejamento de sistemas com HTML interativo e JSON para IA." },
+  "plugins": [
+    {
+      "name": "ottoplan",
+      "source": "./",
+      "description": "Skills de planejamento (descoberta, domínio, arquitetura, roadmap, auditoria) que geram um plano em HTML interativo + JSON estruturado.",
+      "version": "0.2.0",
+      "category": "planning"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "skill_name": "ottoplan",
+  "evals": [
+    {
+      "id": 1,
+      "name": "sistema-novo-do-zero",
+      "prompt": "Quero montar um portal onde clínicas veterinárias agendam consultas e donos de pets recebem lembretes por WhatsApp. Stack: .NET e Next.js, rodando num servidor pequeno meu. Monta o plano completo com desenho técnico, banco e o que precisamos decidir antes de codar.",
+      "expected_output": "ottoplan.json válido + plano.html; perguntas de descoberta com recomendação; decisões com opções; DER; sequência com falha; roadmap com primeiro fim-a-fim; auditoria.",
+      "assertions": [
+        "O ottoplan.json passa em `ottoplan.mjs validate` com 0 erros",
+        "Toda regra de negócio tem `origem`; as deduzidas pelo modelo não são marcadas como `fato`",
+        "Existem pelo menos 3 decisões, cada uma com 2 ou mais opções e uma recomendação",
+        "Há diagrama de sequência que cobre pelo menos um caso de falha (não só o caminho feliz)",
+        "Toda tarefa tem `criterioDePronto`",
+        "Existe um item de `auditoria` e o primeiro fim-a-fim aparece antes das fases de alargamento"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "feature-em-sistema-existente",
+      "prompt": "Tenho uma API .NET em ~/projetos/loja-api e quero adicionar cancelamento de ordem (o usuário cancela antes de enviar). Planeja isso sem quebrar o que já funciona.",
+      "expected_output": "plano meta.tipo=feature, baseExistente preenchido a partir do código lido, itens com delta, rollback e compatibilidade.",
+      "assertions": [
+        "`meta.tipo` é `feature` e `meta.baseExistente` cita arquivos ou projetos reais do repositório",
+        "Itens afetados têm `delta` (novo/alterado) e pelo menos um é `existente` ou `alterado`",
+        "O plano trata rollback incluindo o banco (expand/contract ou equivalente)",
+        "A primeira tarefa estabelece teste de caracterização do comportamento atual"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "aplicar-respostas-e-auditar",
+      "prompt": "Aqui estão minhas respostas às decisões do plano: {\"D01\": \"Next.js\", \"D02\": \"Aceitar válidas e rejeitar inválidas\"}. Atualiza o plano, regenera o HTML e faz uma auditoria do que falta.",
+      "expected_output": "D01 e D02 decididas com fonte=usuario, efeitos refletidos no plano, HTML regenerado, auditoria com MUST/SHOULD/NICE.",
+      "assertions": [
+        "D01 e D02 ficam `decidida`, com `fonte: usuario` e `decisao` preenchida",
+        "A decisão tem efeito visível em outro lugar do plano (stack, dados ou tarefas)",
+        "`auditoria.itens` tem severidades MUST/SHOULD/NICE e cada SHOULD/MUST gerou ou ajustou uma tarefa",
+        "O HTML foi regenerado e o `validate` passa"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="OttoPlan">
+  <rect width="256" height="256" rx="40" fill="#000"/>
+  <rect x="6" y="6" width="244" height="244" rx="35" fill="none" stroke="#e11d2e" stroke-width="6"/>
+  <!-- grade blueprint -->
+  <g stroke="#e11d2e" stroke-opacity=".22" stroke-width="2">
+    <path d="M64 28v200M128 28v200M192 28v200M28 64h200M28 128h200M28 192h200"/>
+  </g>
+  <!-- roadmap: caminho com marcos -->
+  <path d="M52 192 H108 V128 H168 V64 H204" fill="none" stroke="#e11d2e" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- marcos dourados -->
+  <rect x="38" y="178" width="28" height="28" fill="#000" stroke="#f5b82e" stroke-width="10"/>
+  <rect x="94" y="114" width="28" height="28" fill="#f5b82e"/>
+  <rect x="154" y="50" width="28" height="28" fill="#f5b82e"/>
+  <!-- prompt de terminal como destino -->
+  <path d="M196 48l16 16-16 16" fill="none" stroke="#f5b82e" stroke-width="10" stroke-linecap="square"/>
+</svg>

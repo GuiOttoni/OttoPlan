@@ -1,0 +1,132 @@
+{
+  "$schema": "../schema/ottoplan.schema.json",
+  "schemaVersion": "1.0",
+  "meta": {
+    "id": "encurtador-de-links",
+    "nome": "Encurtador de links",
+    "descricao": "Exemplo mínimo do OttoPlan: um encurtador com contagem de cliques, pequeno o bastante para ler de uma vez.",
+    "tipo": "sistema",
+    "estado": "rascunho",
+    "versao": "0.1",
+    "geradoEm": "2026-12-12"
+  },
+  "contexto": {
+    "problema": "Times de marketing colam links longos em campanhas e não sabem quantas pessoas clicaram em cada um.",
+    "objetivos": ["Gerar um link curto a partir de uma URL longa", "Redirecionar em menos de 50 ms", "Mostrar cliques por link e por dia"],
+    "naoObjetivos": ["Domínio próprio por cliente", "Análise por pessoa (cookies, IP)"],
+    "atores": [
+      { "nome": "Analista de marketing", "papel": "cria e acompanha links", "objetivos": ["criar link", "ver cliques"] },
+      { "nome": "Visitante", "papel": "clica no link curto", "objetivos": ["chegar ao destino rápido"] }
+    ],
+    "principios": [{ "titulo": "Redirecionar nunca falha por causa de métrica", "texto": "Se a contagem de cliques cair, o redirecionamento continua funcionando." }],
+    "restricoes": ["Roda em uma VM de 2 GB", "Equipe de uma pessoa"],
+    "premissas": ["Até 1 milhão de cliques por dia"],
+    "glossario": [{ "termo": "Slug", "definicao": "Trecho curto que identifica o link (ex.: x7Kq2)." }],
+    "fontes": [{ "id": "F-01", "titulo": "RFC 9110, seção 15.4 (redirecionamentos)", "url": "https://www.rfc-editor.org/rfc/rfc9110#name-redirection-3xx", "tipo": "norma" }]
+  },
+  "stack": { "front": "Next.js", "back": ".NET 10 minimal API", "banco": "PostgreSQL 17", "fila": "nenhuma (contador em lote)", "infra": "Docker Compose em uma VM" },
+  "decisoes": [
+    {
+      "id": "D01", "titulo": "Como contar cliques", "pergunta": "Gravar cada clique na hora ou contar em memória e gravar em lote?",
+      "opcoes": [
+        { "nome": "Gravar cada clique", "vantagens": ["simples", "sem perda"], "desvantagens": ["escrita no caminho do redirect"] },
+        { "nome": "Contar em memória e gravar a cada 5 s", "vantagens": ["redirect não toca o banco"], "desvantagens": ["perde até 5 s de cliques num crash"] }
+      ],
+      "recomendacao": "Contar em memória e gravar a cada 5 s",
+      "decisao": "Contar em memória e gravar a cada 5 s",
+      "impacto": "Perda tolerável de poucos cliques; garante o princípio de que o redirect não falha por métrica.",
+      "status": "decidida", "fonte": "usuario"
+    },
+    {
+      "id": "D02", "titulo": "Slug sequencial ou aleatório", "pergunta": "Os slugs podem ser adivinháveis?",
+      "opcoes": [
+        { "nome": "Aleatório base62 de 7 chars", "vantagens": ["não enumerável"], "desvantagens": ["precisa tratar colisão"] },
+        { "nome": "Sequencial codificado", "vantagens": ["sem colisão"], "desvantagens": ["enumerável"] }
+      ],
+      "recomendacao": "Aleatório base62 de 7 chars", "impacto": "UNIQUE no slug e retentativa na colisão.", "status": "aberta", "fonte": "recomendacao"
+    }
+  ],
+  "regras": [
+    { "id": "R-01", "area": "criação", "enunciado": "Só URLs http e https são aceitas.", "ears": "QUANDO a URL de destino não começar com http:// ou https://, O SISTEMA DEVE rejeitar com erro URL_INVALIDA.", "origem": "fato", "fonte": "F-01", "aceite": ["javascript:alert(1) é rejeitada", "https://exemplo.com/a?b=1 é aceita"] },
+    { "id": "R-02", "area": "redirect", "enunciado": "O redirect usa 302 para permitir trocar o destino depois.", "origem": "assumida", "aceite": ["GET /x7Kq2 responde 302 com Location"] }
+  ],
+  "dominio": {
+    "subdominios": [{ "nome": "Links", "tipo": "core" }, { "nome": "Métricas", "tipo": "suporte" }],
+    "contextos": [
+      { "id": "links", "nome": "Links", "descricao": "Cria e resolve links curtos.", "estado": "pendente", "responsabilidades": ["criar link", "resolver slug"], "features": ["CriarLink", "ResolverSlug"], "camadas": ["Domain", "Application", "Infrastructure"] },
+      { "id": "metricas", "nome": "Métricas", "descricao": "Conta e consulta cliques.", "estado": "pendente", "responsabilidades": ["contar cliques", "consultar por dia"], "features": ["RegistrarClique", "ConsultarCliques"], "depende": [{ "id": "links", "tipo": "assincrono", "rotulo": "ClickRegistrado" }] }
+    ],
+    "agregados": [{ "contexto": "links", "nome": "Link", "invariantes": ["slug é único", "destino é http(s)"] }],
+    "padroes": [{ "nome": "Write-behind", "onde": "Métricas", "porque": "tira a escrita do caminho do redirect" }]
+  },
+  "dados": {
+    "motor": "PostgreSQL 17",
+    "entidades": [
+      { "id": "link", "schema": "app", "nome": "link", "contexto": "links", "descricao": "Link curto.", "delta": "novo", "colunas": [
+        { "nome": "id", "tipo": "uuid", "pk": true }, { "nome": "slug", "tipo": "text", "unico": true }, { "nome": "destino", "tipo": "text" }, { "nome": "criado_em", "tipo": "timestamptz" } ], "indices": ["UNIQUE (slug)"] },
+      { "id": "clique_dia", "schema": "app", "nome": "clique_dia", "contexto": "metricas", "descricao": "Cliques agregados por link e dia.", "delta": "novo", "colunas": [
+        { "nome": "link_id", "tipo": "uuid", "pk": true, "fk": "link.id" }, { "nome": "dia", "tipo": "date", "pk": true }, { "nome": "total", "tipo": "bigint" } ], "constraints": ["PRIMARY KEY (link_id, dia)"] }
+    ],
+    "relacoes": [{ "de": "link", "para": "clique_dia", "cardinalidade": "1:N", "rotulo": "acumula" }],
+    "estados": [{ "id": "link-estado", "nome": "Ciclo de vida do link", "entidade": "link",
+      "estados": [{ "nome": "ATIVO", "rank": 1 }, { "nome": "PAUSADO", "rank": 2 }, { "nome": "EXPIRADO", "rank": 3, "terminal": true }],
+      "transicoes": [{ "de": "ATIVO", "para": "PAUSADO", "gatilho": "usuário pausa" }, { "de": "PAUSADO", "para": "ATIVO", "gatilho": "usuário reativa" }, { "de": "ATIVO", "para": "EXPIRADO", "gatilho": "prazo vence" }] }],
+    "regrasDeIntegridade": ["slug é único", "total nunca é negativo"]
+  },
+  "diagramas": [
+    { "id": "ctx", "titulo": "Contexto", "tipo": "contexto", "descricao": "Quem usa e com o que fala.", "mermaid": "flowchart LR\n  analista([Analista]) --> sis[Encurtador]\n  visitante([Visitante]) --> sis\n  sis --> destino[(Sites de destino)]" },
+    { "id": "macro", "titulo": "Visão macro", "tipo": "macro", "mermaid": "flowchart LR\n  web[Next.js] --> api[API .NET]\n  api --> pg[(PostgreSQL)]\n  api -.->|cliques em lote| pg" },
+    { "id": "seq-redirect", "titulo": "Redirect com contagem", "tipo": "sequencia", "mermaid": "sequenceDiagram\n  autonumber\n  participant V as Visitante\n  participant A as API\n  participant M as Contador em memória\n  participant P as PostgreSQL\n  V->>A: GET /x7Kq2\n  A->>P: busca slug (cache quente evita)\n  A-->>V: 302 Location destino\n  A->>M: incrementa link e dia\n  Note over M,P: a cada 5 s grava o lote com UPSERT\n  M->>P: INSERT ... ON CONFLICT DO UPDATE total = total + n" },
+    { "id": "seq-colisao", "titulo": "Colisão de slug", "tipo": "sequencia", "mermaid": "sequenceDiagram\n  participant U as Analista\n  participant A as API\n  participant P as PostgreSQL\n  U->>A: POST /links destino\n  A->>P: INSERT slug aleatório\n  alt slug já existe\n    P-->>A: violação de UNIQUE\n    A->>P: INSERT novo slug (até 3 vezes)\n  end\n  A-->>U: 201 slug" }
+  ],
+  "arquitetura": {
+    "togaf": {
+      "preliminar": { "resumo": "Uma pessoa mantém; simplicidade operacional vale mais que escala.", "entregaveis": ["princípios do contexto"] },
+      "visao": { "resumo": "Encurtar com métrica sem pôr risco no redirect." },
+      "dados": { "resumo": "Duas tabelas; cliques agregados por dia, sem dado pessoal." },
+      "tecnologia": { "resumo": "Um container de API e um PostgreSQL numa VM de 2 GB." },
+      "governanca": { "resumo": "Teste de arquitetura impede Links de referenciar Métricas." }
+    },
+    "opcoes": [
+      { "nome": "Monólito modular", "recomendada": true, "paraQuando": "equipe de 1, VM pequena", "pros": ["um deploy", "barato"], "contras": ["escala junto"] },
+      { "nome": "Serviços separados", "paraQuando": "várias equipes", "pros": ["escala independente"], "contras": ["operação cara para o time"] }
+    ],
+    "garantias": [
+      { "tema": "Idempotência do upsert de cliques", "objetivo": "reaplicar o lote não dobra a contagem", "mecanismo": "o lote carrega um id; tabela de lotes aplicados com UNIQUE", "verificacao": "teste: aplicar o mesmo lote 3 vezes mantém total" },
+      { "tema": "Colisão de slug", "objetivo": "nunca dois links com o mesmo slug", "mecanismo": "UNIQUE(slug) + retentativa", "verificacao": "teste de concorrência com 50 criações" }
+    ],
+    "qualidade": [{ "atributo": "Latência do redirect", "meta": "p95 < 50 ms", "como": "cache em memória do slug" }],
+    "seguranca": ["Validar esquema da URL (R-01)", "Rate limit na criação"],
+    "observabilidade": ["Log estruturado com slug", "Métrica de tamanho do lote pendente"],
+    "infra": { "ambientes": ["local", "producao"], "implantacao": "Docker Compose", "cicd": ["testes", "build da imagem", "deploy por SSH", "smoke de redirect"] }
+  },
+  "interfaces": [
+    { "nome": "POST /links", "tipo": "rest", "contexto": "links", "descricao": "Cria um link curto.", "entrada": "{ destino }", "saida": "{ slug }" },
+    { "nome": "GET /{slug}", "tipo": "rest", "contexto": "links", "descricao": "Redireciona.", "entrada": "slug", "saida": "302" }
+  ],
+  "fases": [
+    { "id": "F0", "titulo": "Fundação", "objetivo": "Repositório, estrutura e CI mínimo.", "saida": ["build e teste verdes no CI"], "tarefas": [
+      { "id": "F0.1", "titulo": "Estrutura dos contextos e teste de arquitetura", "descricao": "Pastas por contexto e feature; teste que proíbe Links -> Métricas.", "contexto": "links", "estimativa": "P", "status": "concluida", "criterioDePronto": ["teste de arquitetura passa"], "evidencia": "commit a1b2c3" } ] },
+    { "id": "F1", "titulo": "Primeiro fim-a-fim", "objetivo": "Criar e resolver um link com contagem.", "dependeDe": ["F0"], "saida": ["smoke cria link, resolve e vê 1 clique"], "tarefas": [
+      { "id": "F1.1", "titulo": "Criar link com slug único", "descricao": "POST /links aplica R-01 e D02.", "contexto": "links", "estimativa": "M", "status": "em_andamento", "dependeDe": ["F0.1"], "criterioDePronto": ["URL inválida devolve URL_INVALIDA", "50 criações concorrentes sem slug repetido"], "artefatos": ["src/Contexts/Links/Application/Features/CriarLink/"] },
+      { "id": "F1.2", "titulo": "Resolver slug e contar clique", "descricao": "GET /{slug} responde 302 e incrementa em memória; flush a cada 5 s com UPSERT idempotente.", "contexto": "metricas", "estimativa": "M", "status": "pendente", "dependeDe": ["F1.1"], "criterioDePronto": ["redirect p95 < 50 ms no teste de carga", "lote repetido não dobra o total"] }
+    ] }
+  ],
+  "riscos": [
+    { "id": "RK-01", "titulo": "Perda de cliques num crash", "descricao": "Até 5 s de contagem em memória.", "severidade": "baixa", "mitigacao": "Aceito por D01; flush também no shutdown limpo." }
+  ],
+  "perguntasAbertas": [
+    { "id": "Q-01", "pergunta": "Links expiram sozinhos? Em quanto tempo?", "recomendacao": "Sem expiração na v1; campo expira_em opcional.", "impacto": "Muda a regra do estado EXPIRADO e o job de limpeza." }
+  ],
+  "verificacao": {
+    "gates": ["testes unitários e de arquitetura", "smoke de redirect após o deploy"],
+    "suites": [{ "nome": "Links.Tests", "tipo": "integração", "cobre": ["colisão de slug", "URL inválida"] }, { "nome": "Metricas.Tests", "tipo": "integração", "cobre": ["idempotência do lote"] }]
+  },
+  "auditoria": {
+    "executadaEm": "2026-12-12",
+    "itens": [
+      { "id": "A-01", "area": "operação", "achado": "O plano não diz como reverter uma migração que renomeie colunas.", "severidade": "SHOULD", "acao": "Adotar expand/contract e criar a tarefa F1.3.", "status": "aberto" },
+      { "id": "A-02", "area": "regras", "achado": "R-02 (302 em vez de 301) é suposição sem revisão.", "severidade": "NICE", "acao": "Confirmar com marketing se SEO importa.", "status": "aberto" }
+    ]
+  }
+}

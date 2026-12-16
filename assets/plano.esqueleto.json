@@ -1,0 +1,37 @@
+{
+  "$schema": "../schema/ottoplan.schema.json",
+  "schemaVersion": "1.0",
+  "meta": {
+    "id": "meu-sistema",
+    "nome": "Meu sistema",
+    "descricao": "Uma frase: o que é e para quem.",
+    "tipo": "sistema",
+    "estado": "rascunho",
+    "versao": "0.1",
+    "geradoEm": "AAAA-MM-DD"
+  },
+  "contexto": {
+    "problema": "Qual dor ou oportunidade justifica o sistema.",
+    "objetivos": [],
+    "naoObjetivos": [],
+    "atores": [{ "nome": "", "papel": "", "objetivos": [] }],
+    "principios": [],
+    "restricoes": [],
+    "premissas": [],
+    "glossario": [],
+    "fontes": []
+  },
+  "stack": {},
+  "decisoes": [],
+  "regras": [],
+  "dominio": { "subdominios": [], "contextos": [], "agregados": [], "padroes": [] },
+  "dados": { "motor": "", "entidades": [], "relacoes": [], "estados": [], "regrasDeIntegridade": [] },
+  "diagramas": [],
+  "arquitetura": { "togaf": {}, "opcoes": [], "garantias": [], "qualidade": [], "seguranca": [], "observabilidade": [] },
+  "interfaces": [],
+  "fases": [],
+  "riscos": [],
+  "perguntasAbertas": [],
+  "verificacao": { "gates": [], "suites": [] },
+  "auditoria": { "executadaEm": "", "itens": [] }
+}

@@ -39,6 +39,7 @@ descobrir -> decidir -> modelar -> desenhar -> arquitetar -> roadmap -> auditar 
 | `ottoplan-structure` | Organização do projeto: monorepo, multirepo, modular, híbrido, com ganhos e custos |
 | `ottoplan-engineering` | Estilo e padrão arquitetural, design patterns e princípios; mostra opções se o dev não decidiu |
 | `ottoplan-security` | OWASP Top 10 mapeado ao sistema, ASVS, ameaças STRIDE e pontos críticos |
+| `ottoplan-integrations` | Ponte para Spec Kit/OpenSpec (tasks), Structurizr/erode (workspace.dsl), adr-kit/log4brains (ADR em MADR) e visão compacta para agentes |
 | `ottoplan-architecture` | TOGAF enxuto, opções, garantias (idempotência, consistência), qualidade, CI/CD |
 | `ottoplan-roadmap` | Fases com critério de saída e tarefas autocontidas; primeiro fim-a-fim cedo |
 | `ottoplan-audit` | Gaps MUST/SHOULD/NICE, o que vamos precisar, riscos |
@@ -123,7 +124,7 @@ Arquivo único, sem build, abre por duplo clique. Só aparecem as abas com conte
 ```text
 .claude-plugin/   plugin.json, marketplace.json (Claude Code)
 .github/plugin/   marketplace.json gerado (Copilot CLI)
-skills/           14 skills, fonte única
+skills/           15 skills, fonte única
 scripts/          ottoplan.mjs, install.mjs, sync-agents.mjs
 schema/ assets/ examples/ evals/ tests/
 ```
@@ -153,3 +154,7 @@ OttoPlan is an agent-skills plugin for planning systems and features. It ends in
 ## Novidades da 0.3.0 e 0.4.0
 
 Pergunta de **verbosidade** (`objetiva` ou `detalhada`) e de **escopo** (MVP, sistema, feature, migração) no início; abas **Pesquisa**, **Organização do projeto**, **Engenharia de Software** e **Segurança (OWASP)**; catálogo de skills externas em `skills/ottoplan/references/skills-externas.md`.
+
+## Novidades da 0.5.0
+
+Aba **Tarefas** (ondas paralelas, rastreabilidade regra→tarefa, tarefas `proposta`); comandos `agent`, `task`, `apply` e `export tasks|openspec|adr|structurizr`; `ottoplan.agente.json` para quem implementa; CI no GitHub Actions; validador mais estrito (fato sem fonte e URL não-http são erros). Detalhes no CHANGELOG.

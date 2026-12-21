@@ -18,7 +18,7 @@ for (const [agente, pasta] of Object.entries(pastas)) {
     try {
       const r = instalar({ agente, base: d });
       assert.ok(r.criado > 0 && r.igual === 0);
-      assert.equal(readdirSync(join(d, pasta, 'skills')).length, 14);
+      assert.equal(readdirSync(join(d, pasta, 'skills')).length, 15);
       assert.ok(existsSync(join(d, pasta, 'ottoplan', 'scripts', 'ottoplan.mjs')));
       const md = readFileSync(join(d, pasta, 'skills', 'ottoplan', 'SKILL.md'), 'utf8');
       assert.ok(!md.includes('CLAUDE_PLUGIN_ROOT'));
@@ -61,7 +61,7 @@ test('motor instalado valida o exemplo; CLI rejeita agente inválido', () => {
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
-test('os 14 SKILL.md têm name igual à pasta e description', () => {
+test('os 15 SKILL.md têm name igual à pasta e description', () => {
   for (const n of readdirSync(join(raiz, 'skills'))) {
     const t = readFileSync(join(raiz, 'skills', n, 'SKILL.md'), 'utf8');
     assert.match(t, new RegExp(`^---\\r?\\nname: ${n}\\r?\\n`));

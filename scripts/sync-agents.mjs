@@ -7,7 +7,7 @@ import { dirname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const MOTOR = ['scripts/ottoplan.mjs', 'schema', 'assets', 'examples/exemplo-minimo.json'];
+const MOTOR = ['scripts/ottoplan.mjs', 'schema', 'assets/template.html', 'assets/plano.esqueleto.json', 'examples/exemplo-minimo.json'];
 
 // Pastas por agente. Confirmadas em documentação (ver README): Copilot .github/skills e ~/.copilot/skills;
 // Antigravity .agents/skills e ~/.gemini/config/skills; Claude Code .claude/skills e ~/.claude/skills.

@@ -117,8 +117,8 @@ const savedTheme = localStorage.getItem('ottoplan:theme') || 'light';
 document.documentElement.dataset.theme = savedTheme;
 async function initMermaid(theme) {
   try {
-    const m = (await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')).default;
-    m.initialize({ startOnLoad: false, securityLevel: 'loose', theme: theme === 'dark' ? 'dark' : 'neutral', flowchart: { htmlLabels: true, useMaxWidth: false }, sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, state: { useMaxWidth: false } });
+    const m = (await import('https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs')).default;
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: theme === 'dark' ? 'dark' : 'neutral', flowchart: { htmlLabels: true, useMaxWidth: false }, sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, state: { useMaxWidth: false } });
     window.__mermaid = m;
   } catch (e) { window.__mermaidFalhou = String(e); }
   window.dispatchEvent(new Event('mermaid-pronto'));
@@ -141,7 +141,7 @@ const tag = (t, cls = '') => t == null || t === '' ? '' : `<span class="tag ${cl
 const tip = (t) => t ? `<span class="tip" tabindex="0" data-tip="${esc(t)}" aria-label="${esc(t)}">?</span>` : '';
 const ul = (l, cls = '') => A(l).length ? `<ul>${A(l).map((x) => `<li class="${cls}">${esc(typeof x === 'string' ? x : JSON.stringify(x))}</li>`).join('')}</ul>` : '';
 const tbl = (cab, linhas) => `<div class="tw"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map((l) => `<tr class="item">${l.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-const TOM = { fato: 't-ok', inferencia: 't-info', assumida: 't-warn', 'nao-confirmada': 't-bad', concluida: 't-ok', em_andamento: 't-run', pendente: '', bloqueada: 't-bad',
+const TOM = { fato: 't-ok', inferencia: 't-info', assumida: 't-warn', 'nao-confirmada': 't-bad', concluida: 't-ok', em_andamento: 't-run', proposta: 't-info', pendente: '', bloqueada: 't-bad',
   baixa: '', media: 't-warn', alta: 't-bad', critica: 't-bad', MUST: 't-bad', SHOULD: 't-warn', NICE: 't-info', aberta: 't-warn', decidida: 't-ok', revisar: 't-run',
   novo: 't-ok', alterado: 't-warn', removido: 't-bad', existente: '', aberto: 't-warn', resolvido: 't-ok', aceito: 't-info' };
 const chip = (v) => tag(v, TOM[v] || '');
@@ -480,13 +480,30 @@ sec('arquitetura', 'Garantias & Infra', () => P.arquitetura && (A(P.arquitetura.
     (A(a.seguranca).length || A(a.observabilidade).length ? `<div class="grid g2"><div class="card"><h4>Segurança</h4>${ul(a.seguranca)}</div><div class="card"><h4>Observabilidade</h4>${ul(a.observabilidade)}</div></div>` : '');
 });
 
+sec('tarefas', 'Tarefas', () => tarefas.length, () => {
+  const por = new Map(tarefas.map((t) => [t.id, t])), faseDe = new Map(fases.flatMap((f) => A(f.tarefas).map((t) => [t.id, f.id]))), memo = new Map();
+  const nivel = (t, vis = new Set()) => { if (memo.has(t.id)) return memo.get(t.id); if (vis.has(t.id)) return 1; vis.add(t.id); const n = 1 + Math.max(0, ...A(t.dependeDe).map((d) => por.has(d) ? nivel(por.get(d), vis) : 0)); memo.set(t.id, n); return n; };
+  const props = tarefas.filter((t) => statusT(t) === 'proposta'), ativas = tarefas.filter((t) => statusT(t) !== 'proposta');
+  const ondas = new Map(); ativas.forEach((t) => { const n = nivel(t); ondas.set(n, [...(ondas.get(n) || []), t]); });
+  const regras = new Map(A(P.regras).map((r) => [r.id, r])), cobertas = new Set(tarefas.flatMap((t) => A(t.regras)));
+  const card = (t, par) => `<div class="card item" style="margin-bottom:10px"><h4>${esc(t.id)} · ${esc(t.titulo)} ${par ? tag('[P] paralelo', 't-info') : ''} ${chip(statusT(t))} ${t.contexto ? chip(t.contexto) : ''}</h4>` +
+    `<p class="muted">${esc(faseDe.get(t.id) || '')}${t.estimativa ? ' · ' + esc(t.estimativa) : ''}${A(t.dependeDe).length ? ' · depende de ' + A(t.dependeDe).map(esc).join(', ') : ''}</p>${t.descricao ? `<p>${esc(t.descricao)}</p>` : ''}` +
+    (A(t.regras).length ? `<p>${A(t.regras).map((r) => tag(r, 't-ok') + ' ' + esc(regras.get(r)?.enunciado || '')).join('<br>')}</p>` : '') + (A(t.criterioDePronto).length ? `<h4>Pronto quando</h4>${ul(t.criterioDePronto)}` : '') + `</div>`;
+  const st = estat();
+  return titulo('Tarefas', 'Visão por ondas no estilo spec-driven: o que pode andar em paralelo, o que depende de quê e quais regras cada tarefa cumpre. O status se edita no Roadmap.', 'Onda 1 = sem dependências. Onda N = depende de algo da onda N-1. Tarefas da mesma onda e fase podem rodar em paralelo. Propostas são candidatas ainda não aceitas.') +
+    `<div class="grid g4" style="margin:12px 0">${kpi('Tarefas', st.tot)}${kpi('Concluídas', st.concl)}${kpi('Propostas', props.length)}${kpi('Ondas', ondas.size)}</div>` +
+    (cobertas.size ? `<div class="card" style="margin-bottom:12px"><h4>Rastreabilidade das regras</h4><p>${A(P.regras).map((r) => tag(r.id, cobertas.has(r.id) ? 't-ok' : 't-bad')).join(' ')}</p><p class="muted">Verde: regra com tarefa. Vermelho: regra sem nenhuma tarefa que a implemente.</p></div>` : '') +
+    [...ondas.keys()].sort((a, b) => a - b).map((n) => `<h3>Onda ${n} <span class="muted">${ondas.get(n).length} tarefa(s)</span></h3>${ondas.get(n).map((t) => card(t, ondas.get(n).filter((x) => faseDe.get(x.id) === faseDe.get(t.id)).length > 1)).join('')}`).join('') +
+    (props.length ? `<h3>Tarefas propostas <span class="muted">candidatas; mude para "pendente" no Roadmap para aceitar</span></h3>${props.map((t) => card(t, false)).join('')}` : '');
+});
+
 sec('roadmap', 'Roadmap', () => fases.length, () => {
   const st = estat(); const ctxs = [...new Set(tarefas.map((t) => t.contexto).filter(Boolean))];
   return titulo('Roadmap', 'Fases com critério de saída e tarefas autocontidas.') +
     `<div class="card" style="margin-bottom:12px"><b id="rmPct">${st.pct}%</b> concluído · <span id="rmCnt">${st.concl}/${st.tot}</span> tarefas<div class="bar" style="margin-top:6px"><i id="rmBar" style="width:${st.pct}%"></i></div></div>` +
-    `<div class="tools"><label>Status <select id="fSt"><option value="">todos</option>${['pendente', 'em_andamento', 'concluida', 'bloqueada'].map((s) => `<option>${s}</option>`).join('')}</select></label><label>Contexto <select id="fCx"><option value="">todos</option>${ctxs.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label></div>` +
+    `<div class="tools"><label>Status <select id="fSt"><option value="">todos</option>${['proposta', 'pendente', 'em_andamento', 'concluida', 'bloqueada'].map((s) => `<option>${s}</option>`).join('')}</select></label><label>Contexto <select id="fCx"><option value="">todos</option>${ctxs.map((c) => `<option>${esc(c)}</option>`).join('')}</select></label></div>` +
     fases.map((f) => `<details open class="item"><summary><b>${esc(f.id)} · ${esc(f.titulo)}</b> <span class="muted" data-fp="${esc(f.id)}"></span></summary><p class="muted">${esc(f.objetivo)}${A(f.dependeDe).length ? ' · depende de ' + A(f.dependeDe).map(esc).join(', ') : ''}</p>${A(f.saida).length ? `<p><b>Saída:</b></p>${ul(f.saida)}` : ''}` +
-      tbl(['Tarefa', 'Contexto', 'Est.', 'Status', 'Pronto quando'], A(f.tarefas).map((t) => [`<b>${esc(t.id)}</b> ${esc(t.titulo)}${t.delta ? ' ' + chip(t.delta) : ''}<br><span class="muted">${esc(t.descricao)}</span>${A(t.dependeDe).length ? `<br><span class="muted">depende de: ${A(t.dependeDe).map(esc).join(', ')}</span>` : ''}${A(t.artefatos).length ? `<br><span class="muted">artefatos: ${A(t.artefatos).map((x) => `<code>${esc(x)}</code>`).join(' ')}</span>` : ''}${t.evidencia ? `<br>${tag('evidência', 't-ok')} <span class="muted">${esc(t.evidencia)}</span>` : ''}`, esc(t.contexto), esc(t.estimativa), `<select data-t="${esc(t.id)}">${['pendente', 'em_andamento', 'concluida', 'bloqueada'].map((s) => `<option ${statusT(t) === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`, ul(t.criterioDePronto)])).replace(/<tr class="item">/g, '<tr class="item tr-t">') + `</details>`).join('');
+      tbl(['Tarefa', 'Contexto', 'Est.', 'Status', 'Pronto quando'], A(f.tarefas).map((t) => [`<b>${esc(t.id)}</b> ${esc(t.titulo)}${t.delta ? ' ' + chip(t.delta) : ''}<br><span class="muted">${esc(t.descricao)}</span>${A(t.dependeDe).length ? `<br><span class="muted">depende de: ${A(t.dependeDe).map(esc).join(', ')}</span>` : ''}${A(t.artefatos).length ? `<br><span class="muted">artefatos: ${A(t.artefatos).map((x) => `<code>${esc(x)}</code>`).join(' ')}</span>` : ''}${t.evidencia ? `<br>${tag('evidência', 't-ok')} <span class="muted">${esc(t.evidencia)}</span>` : ''}`, esc(t.contexto), esc(t.estimativa), `<select data-t="${esc(t.id)}">${['proposta', 'pendente', 'em_andamento', 'concluida', 'bloqueada'].map((s) => `<option ${statusT(t) === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`, ul(t.criterioDePronto)])).replace(/<tr class="item">/g, '<tr class="item tr-t">') + `</details>`).join('');
 }, () => {
   const atualizar = () => { const st = estat(); $('#rmPct').textContent = st.pct + '%'; $('#rmCnt').textContent = st.concl + '/' + st.tot; $('#rmBar').style.width = st.pct + '%';
     fases.forEach((f) => { const el = $(`[data-fp="${f.id}"]`); if (el) el.textContent = `${A(f.tarefas).filter((t) => statusT(t) === 'concluida').length}/${A(f.tarefas).length}`; }); };
@@ -561,7 +578,7 @@ $('#hTitulo').textContent = P.meta?.nome || 'Plano'; $('#hDesc').textContent = P
 const visiveis = SECOES.filter((s) => { try { return s.vis(); } catch { return false; } });
 const GRUPOS = [['Visão', ['visao', 'gdd', 'pesquisa']], ['Projeto', ['organizacao', 'engenharia', 'regras', 'decisoes']],
   ['Arquitetura', ['togaf', 'arquitetura', 'c4', 'uml', 'diagramas']], ['Domínio e dados', ['dominio', 'dados', 'interfaces']],
-  ['Segurança e qualidade', ['seguranca', 'auditoria', 'verificacao', 'riscos']], ['Execução', ['roadmap']], ['Dados brutos', ['json']]];
+  ['Segurança e qualidade', ['seguranca', 'auditoria', 'verificacao', 'riscos']], ['Execução', ['tarefas', 'roadmap']], ['Dados brutos', ['json']]];
 const noGrupo = new Set(GRUPOS.flatMap((g) => g[1]));
 const menu = [...GRUPOS, ['Outros', visiveis.filter((s) => !noGrupo.has(s.id)).map((s) => s.id)]]
   .map(([nome, ids]) => [nome, ids.map((id) => visiveis.find((s) => s.id === id)).filter(Boolean)]).filter(([, l]) => l.length);

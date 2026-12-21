@@ -158,8 +158,9 @@
               "properties": {
                 "id": { "type": "string" }, "titulo": { "type": "string" }, "descricao": { "type": "string" }, "contexto": { "type": "string" },
                 "estimativa": { "enum": ["P", "M", "G"] },
-                "status": { "enum": ["pendente", "em_andamento", "concluida", "bloqueada"] },
+                "status": { "enum": ["proposta", "pendente", "em_andamento", "concluida", "bloqueada"] },
                 "dependeDe": { "type": "array", "items": { "type": "string" } },
+                "regras": { "type": "array", "items": { "type": "string" } },
                 "criterioDePronto": { "type": "array", "items": { "type": "string" } },
                 "artefatos": { "type": "array", "items": { "type": "string" } },
                 "evidencia": { "type": "string" },

@@ -44,6 +44,7 @@ O insumo pode ser só um prompt ("quero um portal de...") ou um contexto rico (d
 8. **Segurança** (`ottoplan-security`): OWASP Top 10 mapeado, ASVS, ameaças, pontos críticos.
 9. **Planejar a execução** (`ottoplan-roadmap`): fases com critério de saída e tarefas autocontidas; os controles de segurança viram tarefas.
 10. **Auditar** (`ottoplan-audit`) e **entregar**: valide e renderize (abaixo), abra o HTML, mostre o que está em aberto.
+11. **Ligar às outras ferramentas** (`ottoplan-integrations`): `agent` gera `ottoplan.agente.json` para quem vai implementar; `export` gera tasks (Spec Kit/OpenSpec), ADRs e `workspace.dsl` (Structurizr/erode). Ferramentas externas instaladas entram como complemento, nunca como obrigação.
 
 Não é preciso rodar tudo em ordem nem de uma vez; os passos 2 a 5 se alimentam e podem voltar atrás. Salve o JSON a cada etapa: o plano cresce, e o usuário pode interromper e voltar.
 
@@ -59,6 +60,8 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/ottoplan.mjs stats <projeto>/plano/ottoplan.j
 ```
 
 `validate` falha com exit 1 em erro (id duplicado, referência cruzada quebrada, ciclo de dependência, `;` em mensagem de sequência, regra "fato" sem fonte) e só avisa o que está incompleto. Corrija erros sempre; avisos são a lista do que ainda falta perguntar.
+
+As duas leituras: o **HTML** é para a pessoa (abas agrupadas, decisões respondíveis); o **JSON** e o `ottoplan.agente.json` são para agentes (campos estáveis, sem prosa desnecessária). Escreva o JSON pensando no agente que o lê sem contexto.
 
 O HTML não tem servidor: abra o arquivo direto. Os diagramas carregam o Mermaid por CDN, então precisam de internet; sem ela o HTML mostra o código-fonte do diagrama.
 

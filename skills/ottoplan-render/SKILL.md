@@ -41,3 +41,7 @@ Depois de aplicar, rode `validate`, ajuste o plano onde a decisão produz efeito
 ## Se o renderizador não cobre algo
 
 O `assets/template.html` é um arquivo só, em JavaScript puro. Para uma seção nova: acrescente um `sec('id', 'Rótulo', () => <tem dados?>, () => <html>)` no template, mantenha o campo opcional no schema e documente em `references/formato.md`. Não crie um segundo renderizador.
+
+## Comandos de ciclo de vida
+
+`task <plano> <id> <status> [--evidencia txt]` grava o status de uma tarefa; `apply <plano> respostas.json` aplica as respostas exportadas do HTML (decisões e perguntas); `agent <plano>` gera `ottoplan.agente.json`; `export <plano> tasks|openspec|adr|structurizr` gera as pontes (veja `ottoplan-integrations`). Prefira estes a editar o JSON à mão.

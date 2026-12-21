@@ -535,6 +535,9 @@
           ],
           "artefatos": [
             "src/Contexts/Links/Application/Features/CriarLink/"
+          ],
+          "regras": [
+            "R-01"
           ]
         },
         {
@@ -550,6 +553,26 @@
           "criterioDePronto": [
             "redirect p95 < 50 ms no teste de carga",
             "lote repetido não dobra o total"
+          ],
+          "regras": [
+            "R-02"
+          ]
+        },
+        {
+          "id": "F1.3",
+          "titulo": "Bloquear esquemas perigosos na URL de destino",
+          "descricao": "Proposta vinda da auditoria de segurança (A05).",
+          "contexto": "links",
+          "estimativa": "P",
+          "status": "proposta",
+          "dependeDe": [
+            "F0.1"
+          ],
+          "criterioDePronto": [
+            "javascript: e data: são rejeitados com URL_INVALIDA"
+          ],
+          "regras": [
+            "R-01"
           ]
         }
       ]

@@ -5,6 +5,10 @@
 //   node ottoplan.mjs render <plano.json> [--out plano.html] [--force]   valida e gera o HTML interativo
 //   node ottoplan.mjs stats <plano.json>      progresso do roadmap
 //   node ottoplan.mjs import <plano-v1.json>  converte o formato v1 antigo
+//   node ottoplan.mjs export <plano.json> tasks|openspec|adr|structurizr [--out pasta]
+//   node ottoplan.mjs agent <plano.json>      visão compacta para agentes (próximas tarefas prontas)
+//   node ottoplan.mjs task <plano.json> <id> <status> [--evidencia txt]   fecha o laço
+//   node ottoplan.mjs apply <plano.json> <respostas.json>   aplica as respostas exportadas pelo HTML
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +20,7 @@ const ENUM = {
   statusDecisao: ['aberta', 'decidida', 'revisar'],
   origemRegra: ['fato', 'inferencia', 'assumida', 'nao-confirmada'],
   estimativa: ['P', 'M', 'G'],
-  statusTarefa: ['pendente', 'em_andamento', 'concluida', 'bloqueada'],
+  statusTarefa: ['proposta', 'pendente', 'em_andamento', 'concluida', 'bloqueada'],
   severidadeRisco: ['baixa', 'media', 'alta', 'critica'],
   severidadeAuditoria: ['MUST', 'SHOULD', 'NICE'],
   statusAuditoria: ['aberto', 'resolvido', 'aceito'],
@@ -74,7 +78,7 @@ export function validar(p) {
     obrig(r, ['enunciado', 'origem'], `regras.${r.id}`);
     enumOk(r.origem, ENUM.origemRegra, `regras.${r.id}.origem`);
     enumOk(r.delta, ENUM.delta, `regras.${r.id}.delta`);
-    if (r.origem === 'fato' && !r.fonte) W(`regras.${r.id}: "fato" sem "fonte" (cite a fonte ou rebaixe para inferencia)`);
+    if (r.origem === 'fato' && !r.fonte) E(`regras.${r.id}: "fato" sem "fonte" (cite a fonte ou rebaixe para inferencia)`);
   });
 
   // domínio
@@ -148,6 +152,10 @@ export function validar(p) {
     });
   });
   arr(p.fases).forEach((f) => arr(f.tarefas).forEach((t) => arr(t.dependeDe).forEach((d) => { if (!tarefas.has(d)) E(`tarefa ${t.id}: dependeDe "${d}" inexistente`); })));
+  // rastreabilidade (opt-in: só cobra quando alguma tarefa já declara "regras")
+  const regraIds = new Set(arr(p.regras).map((r) => r.id)), cobertas = new Set();
+  tarefas.forEach((t) => arr(t.regras).forEach((r) => { cobertas.add(r); if (!regraIds.has(r)) E(`tarefa ${t.id}: regra "${r}" inexistente`); }));
+  if (cobertas.size) arr(p.regras).forEach((r) => { if (!cobertas.has(r.id)) W(`regras.${r.id}: nenhuma tarefa a implementa (use "regras" na tarefa)`); });
   const ciclo = (grafo, nome) => {
     const cor = new Map();
     const visita = (n, trilha) => {
@@ -171,7 +179,8 @@ export function validar(p) {
 
   // verbosidade, pesquisa, organização, engenharia, segurança (todos opcionais)
   enumOk(p.meta?.verbosidade, ENUM.verbosidade, 'meta.verbosidade'); enumOk(p.meta?.escopo, ENUM.escopo, 'meta.escopo');
-  const fontes = new Set(arr(p.contexto?.fontes).map((f) => f.id));
+  const fontes = ids(p.contexto?.fontes, 'contexto.fontes');
+  arr(p.contexto?.fontes).forEach((f) => { if (f.url && !/^https?:\/\//i.test(f.url)) E(`contexto.fontes.${f.id}: url deve começar por http:// ou https://`); });
   const fonteOk = (f) => !f || fontes.has(f) || /^https?:\/\//.test(f);
   ids(p.pesquisa?.achados, 'pesquisa.achados'); ids(p.pesquisa?.benchmarks, 'pesquisa.benchmarks');
   [...arr(p.pesquisa?.achados), ...arr(p.pesquisa?.benchmarks)].forEach((x) => {
@@ -260,6 +269,117 @@ export function importarV1(v1) {
   };
 }
 
+// ---------- ondas, exportações e visão para agentes ----------
+const slug = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+const todasTarefas = (p) => arr(p.fases).flatMap((f) => arr(f.tarefas).map((t) => ({ ...t, fase: f.id })));
+
+// Onda = 1 + a maior onda das dependências; tarefas da mesma onda podem rodar em paralelo.
+export function ondas(p) {
+  const por = new Map(todasTarefas(p).map((t) => [t.id, t])), memo = new Map();
+  const nivel = (t, vis = new Set()) => {
+    if (memo.has(t.id)) return memo.get(t.id);
+    if (vis.has(t.id)) return 1; // ciclo: o validador já reporta
+    vis.add(t.id);
+    const n = 1 + Math.max(0, ...arr(t.dependeDe).map((d) => (por.has(d) ? nivel(por.get(d), vis) : 0)));
+    memo.set(t.id, n); return n;
+  };
+  return new Map([...por.values()].map((t) => [t.id, nivel(t)]));
+}
+
+// Visão compacta para agentes: só o que decide e o que fazer agora, com as regras já resolvidas na tarefa.
+export function agente(p) {
+  const regras = new Map(arr(p.regras).map((r) => [r.id, r])), onda = ondas(p), ts = todasTarefas(p);
+  const feita = new Set(ts.filter((t) => t.status === 'concluida').map((t) => t.id));
+  const pronta = (t) => ['pendente', 'em_andamento'].includes(t.status ?? 'pendente') && arr(t.dependeDe).every((d) => feita.has(d));
+  const resumo = (t) => ({
+    id: t.id, titulo: t.titulo, fase: t.fase, onda: onda.get(t.id), contexto: t.contexto, descricao: t.descricao,
+    regras: arr(t.regras).map((id) => ({ id, enunciado: regras.get(id)?.enunciado, aceite: regras.get(id)?.aceite })),
+    criterioDePronto: t.criterioDePronto, artefatos: t.artefatos, dependeDe: t.dependeDe,
+  });
+  return {
+    leiaPrimeiro: 'Execute só "proximas". Ao terminar: node ottoplan.mjs task <plano.json> <id> concluida --evidencia "<teste/commit>". Não decida o que está em "decisoesAbertas": pergunte.',
+    projeto: { id: p.meta?.id, nome: p.meta?.nome, tipo: p.meta?.tipo, verbosidade: p.meta?.verbosidade },
+    principios: arr(p.contexto?.principios).map((x) => `${x.titulo}: ${x.texto}`),
+    restricoes: arr(p.contexto?.restricoes),
+    stack: p.stack,
+    decisoes: Object.fromEntries(arr(p.decisoes).filter((d) => d.status === 'decidida').map((d) => [d.id, `${d.titulo}: ${d.decisao}`])),
+    decisoesAbertas: arr(p.decisoes).filter((d) => d.status !== 'decidida').map((d) => ({ id: d.id, pergunta: d.pergunta ?? d.titulo, recomendacao: d.recomendacao })),
+    seguranca: arr(p.seguranca?.criticos),
+    proximas: ts.filter(pronta).map(resumo),
+    bloqueadas: ts.filter((t) => t.status === 'bloqueada').map((t) => ({ id: t.id, titulo: t.titulo })),
+    propostas: ts.filter((t) => t.status === 'proposta').map((t) => ({ id: t.id, titulo: t.titulo })),
+    progresso: estatisticas(p),
+  };
+}
+
+export function marcar(p, id, status, evidencia) {
+  if (!ENUM.statusTarefa.includes(status)) throw new Error(`status inválido "${status}" (use ${ENUM.statusTarefa.join(' | ')})`);
+  const t = arr(p.fases).flatMap((f) => arr(f.tarefas)).find((x) => x.id === id);
+  if (!t) throw new Error(`tarefa "${id}" não existe`);
+  t.status = status; if (evidencia) t.evidencia = evidencia;
+  return t;
+}
+
+// Aplica o respostas.json exportado pelo HTML (decisoes e perguntas por id).
+export function aplicar(p, r) {
+  let n = 0;
+  for (const [id, v] of Object.entries(r.decisoes ?? {})) {
+    const d = arr(p.decisoes).find((x) => x.id === id); if (!d) continue;
+    if (v.decisao != null) { d.decisao = v.decisao; d.status = 'decidida'; d.fonte = 'usuario'; n++; }
+    if (v.observacao != null) d.observacao = v.observacao;
+    if (v.status) d.status = v.status;
+  }
+  for (const [id, v] of Object.entries(r.perguntas ?? {})) {
+    const q = arr(p.perguntasAbertas).find((x) => x.id === id);
+    if (q && v.resposta != null) { q.resposta = v.resposta; n++; }
+  }
+  return n;
+}
+
+// Retorna { caminhoRelativo: texto }.
+export function exportar(p, formato) {
+  const nome = p.meta?.nome ?? 'Plano', ts = todasTarefas(p), onda = ondas(p), L = (...x) => x.join('\n') + '\n';
+  const tamanhoOnda = (f, t) => ts.filter((x) => x.fase === f && onda.get(x.id) === onda.get(t.id)).length;
+  const lista = (t, paralelo) => `- [${t.status === 'concluida' ? 'x' : ' '}] ${t.id}${paralelo && tamanhoOnda(t.fase, t) > 1 ? ' [P]' : ''}${t.contexto ? ` [${t.contexto}]` : ''} ${t.titulo}${t.descricao ? ` — ${t.descricao}` : ''}${arr(t.dependeDe).length ? ` (depende de ${t.dependeDe.join(', ')})` : ''}${arr(t.criterioDePronto).length ? ` · pronto quando: ${t.criterioDePronto.join('; ')}` : ''}`;
+  const porFase = (paralelo) => arr(p.fases).map((f) => L(`## ${f.id}: ${f.titulo}`, '', f.objetivo ?? '', '', ...ts.filter((t) => t.fase === f.id).map((t) => lista(t, paralelo)))).join('\n');
+  if (formato === 'tasks') return { 'tasks.md': L(`# Tasks: ${nome}`, '', '`[P]` = pode rodar em paralelo na fase.', '') + '\n' + porFase(true) };
+  if (formato === 'openspec') {
+    const base = `openspec/changes/${p.meta?.id ?? slug(nome)}`;
+    const grupos = { ADDED: [], MODIFIED: [], REMOVED: [] };
+    arr(p.regras).forEach((r) => grupos[{ alterado: 'MODIFIED', removido: 'REMOVED' }[r.delta] ?? 'ADDED'].push(r));
+    const spec = Object.entries(grupos).filter(([, l]) => l.length).map(([k, l]) => L(`## ${k} Requirements`, '', ...l.map((r) => L(`### Requirement: ${r.id} ${r.area ?? ''}`.trim(), '', r.ears ?? r.enunciado, '', ...arr(r.aceite).map((a) => `#### Scenario: ${a}\n`))))).join('\n');
+    return {
+      [`${base}/proposal.md`]: L(`# ${nome}`, '', '## Why', '', p.contexto?.problema ?? '', '', '## What Changes', '', ...arr(p.contexto?.objetivos).map((o) => `- ${o}`)),
+      [`${base}/tasks.md`]: L('# Tasks', '', ...ts.map((t) => lista(t, false))),
+      [`${base}/specs/${slug(p.meta?.id ?? nome)}/spec.md`]: spec || '## ADDED Requirements\n',
+    };
+  }
+  if (formato === 'adr') {
+    const out = {}; let n = 0;
+    arr(p.decisoes).forEach((d) => {
+      n++; const num = String(n).padStart(4, '0'), aceita = d.status === 'decidida';
+      out[`docs/adr/${num}-${slug(d.titulo)}.md`] = L(`# ${num}. ${d.titulo}`, '', `* Status: ${aceita ? 'accepted' : 'proposed'}`, `* Deciders: ${d.fonte ?? 'a definir'}`, `* Plano: ${d.id}`, '',
+        '## Context and Problem Statement', '', d.pergunta ?? d.titulo, '', '## Considered Options', '', ...arr(d.opcoes).map((o) => `* ${o.nome}`), '',
+        '## Decision Outcome', '', aceita ? `Chosen option: "${d.decisao}"${d.observacao ? `, because ${d.observacao}` : ''}.` : `Em aberto. Recomendação: ${d.recomendacao ?? 'nenhuma'}.`, '',
+        ...(d.impacto ? ['### Consequences', '', d.impacto, ''] : []),
+        ...(arr(d.opcoes).length ? ['## Pros and Cons of the Options', '', ...arr(d.opcoes).flatMap((o) => [`### ${o.nome}`, '', ...arr(o.vantagens).map((x) => `* Good, because ${x}`), ...arr(o.desvantagens).map((x) => `* Bad, because ${x}`), '']) ] : []));
+    });
+    return out;
+  }
+  if (formato === 'structurizr') {
+    const q = (t) => `"${String(t ?? '').replace(/"/g, "'").replace(/\n/g, ' ')}"`, id = (pre, t) => `${pre}_${String(t).replace(/[^A-Za-z0-9]/g, '_')}`;
+    const atores = arr(p.contexto?.atores), ctx = arr(p.dominio?.contextos), sis = id('sys', p.meta?.id ?? 'sistema');
+    return { 'workspace.dsl': L(`workspace ${q(nome)} ${q(p.meta?.descricao)} {`, '  model {',
+      ...atores.map((a) => `    ${id('p', a.nome)} = person ${q(a.nome)} ${q(a.papel)}`),
+      `    ${sis} = softwareSystem ${q(nome)} ${q(p.meta?.descricao)} {`,
+      ...ctx.map((c) => `      ${id('c', c.id)} = container ${q(c.nome)} ${q(c.descricao)}`), '    }',
+      ...atores.map((a) => `    ${id('p', a.nome)} -> ${sis} "usa"`),
+      ...ctx.flatMap((c) => arr(c.depende).map((d) => `    ${id('c', c.id)} -> ${id('c', d.id)} ${q(d.rotulo ?? d.tipo)} ${q(d.tipo)}`)),
+      '  }', '  views {', `    systemContext ${sis} { include * autoLayout }`, ctx.length ? `    container ${sis} { include * autoLayout }` : '', '    theme default', '  }', '}') };
+  }
+  throw new Error('formato deve ser: tasks | openspec | adr | structurizr');
+}
+
 function imprimir({ erros, avisos }, arquivo) {
   erros.forEach((m) => console.error(`  ERRO   ${m}`));
   avisos.forEach((m) => console.warn(`  aviso  ${m}`));
@@ -269,7 +389,7 @@ function imprimir({ erros, avisos }, arquivo) {
 const [cmd, alvo, ...resto] = process.argv.slice(2);
 const opt = (n) => { const i = resto.indexOf(n); return i >= 0 ? resto[i + 1] : undefined; };
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/').replace(/^([A-Za-z]):/, '/$1:')}` || process.argv[1]?.endsWith('ottoplan.mjs')) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (cmd === 'init') {
       const pasta = resolve(alvo ?? 'plano');
@@ -290,10 +410,20 @@ if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/').replace(/^
       const out = resolve(opt('--out') ?? join(dirname(resolve(alvo)), 'ottoplan.json'));
       writeFileSync(out, JSON.stringify(importarV1(ler(alvo)), null, 2));
       console.log(`Importado: ${out}`);
+    } else if (cmd === 'export' && alvo && resto[0]) {
+      const dir = resolve(opt('--out') ?? dirname(resolve(alvo)));
+      for (const [rel, txt] of Object.entries(exportar(ler(alvo), resto[0]))) { const f = join(dir, rel); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, txt); console.log(`escrito: ${f}`); }
+    } else if (cmd === 'agent' && alvo) {
+      const out = resolve(opt('--out') ?? join(dirname(resolve(alvo)), 'ottoplan.agente.json'));
+      writeFileSync(out, JSON.stringify(agente(ler(alvo)), null, 2)); console.log(`Visão para agentes: ${out}`);
+    } else if (cmd === 'task' && alvo && resto[0] && resto[1]) {
+      const p = ler(alvo); marcar(p, resto[0], resto[1], opt('--evidencia')); writeFileSync(alvo, JSON.stringify(p, null, 2) + '\n'); console.log(`${resto[0]} -> ${resto[1]}`);
+    } else if (cmd === 'apply' && alvo && resto[0]) {
+      const p = ler(alvo); const n = aplicar(p, ler(resto[0])); writeFileSync(alvo, JSON.stringify(p, null, 2) + '\n'); console.log(`${n} resposta(s) aplicada(s)`);
     } else if (cmd === 'stats' && alvo) {
       console.log(JSON.stringify(estatisticas(ler(alvo)), null, 2));
     } else {
-      console.log('Uso: ottoplan.mjs init <pasta> | validate <plano.json> | render <plano.json> [--out f.html] [--force] | stats <plano.json> | import <plano-v1.json> [--out f.json]');
+      console.log('Uso: ottoplan.mjs init <pasta> | validate <plano.json> | render <plano.json> [--out f.html] [--force] | stats <plano.json> | import <plano-v1.json> [--out f.json]\n     export <plano.json> tasks|openspec|adr|structurizr [--out pasta] | agent <plano.json> [--out f.json] | task <plano.json> <id> <status> [--evidencia txt] | apply <plano.json> <respostas.json>');
       process.exit(cmd ? 2 : 0);
     }
   } catch (e) { console.error(`Falha: ${e.message}`); process.exit(2); }

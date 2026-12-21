@@ -75,10 +75,10 @@ Tipos: `macro, contexto, container, componente, sequencia, micro, estados, fluxo
 ```json
 { "id": "F3", "titulo": "Primeiro fim-a-fim", "objetivo": "...", "dependeDe": ["F2"], "saida": ["ticket vira CONCLUIDO no smoke"],
   "tarefas": [{ "id": "F3.1", "titulo": "...", "descricao": "...", "contexto": "ingestion", "estimativa": "P|M|G",
-     "status": "pendente|em_andamento|concluida|bloqueada", "dependeDe": ["F2.4"],
+     "status": "proposta|pendente|em_andamento|concluida|bloqueada", "dependeDe": ["F2.4"], "regras": ["R-12"],
      "criterioDePronto": ["teste X passa", "endpoint responde 202"], "artefatos": ["src/.../Handler.cs"], "evidencia": "commit abc123", "delta": "novo" }] }
 ```
-`tarefas[].contexto` precisa existir em `dominio.contextos` (se houver contextos). Ciclos de dependência são erro.
+`tarefas[].regras` precisam existir em `regras` e ligam regra a tarefa (rastreabilidade); `proposta` = tarefa candidata ainda não aceita. `tarefas[].contexto` precisa existir em `dominio.contextos` (se houver contextos). Ciclos de dependência são erro.
 
 ## riscos, perguntasAbertas
 `riscos[{id,titulo,descricao,severidade: baixa|media|alta|critica,mitigacao}]`, `perguntasAbertas[{id,pergunta,recomendacao,impacto,resposta}]`.

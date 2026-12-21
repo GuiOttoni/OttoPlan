@@ -45,3 +45,7 @@ Em `riscos[]`, severidade e mitigação concreta (ação, dono, quando). Os que 
 ## Saída
 
 `fases`, `riscos`, `perguntasAbertas`. Rode `validate` e `stats`. Depois, `ottoplan-audit`.
+
+## Tarefas, propostas e rastreabilidade
+
+Tarefa com `status: "proposta"` é candidata (vinda da auditoria, de pesquisa ou de segurança) e ainda não aceita: aparece na aba Tarefas, fora das ondas; o usuário a promove para `pendente`. Preencha `regras: ["R-01"]` em cada tarefa para ligar regra a tarefa; assim a aba Tarefas mostra regra sem tarefa e o validador avisa. A aba também calcula as **ondas** (o que roda em paralelo) a partir de `dependeDe`, então declare dependências reais e não deixe tudo em série.

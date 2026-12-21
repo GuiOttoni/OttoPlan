@@ -27,11 +27,15 @@ header p{margin:3px 0 0;color:var(--mut);max-width:74ch;font-size:13.5px}
 .brand{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700}
 .hdr-tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #busca{background:var(--panel2);border:1px solid var(--line2);color:var(--hi);border-radius:7px;padding:7px 11px;min-width:220px;font:inherit;font-size:13.5px}
-nav{position:sticky;top:0;z-index:25;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px 22px}
-nav button{background:none;border:1px solid transparent;border-radius:7px;color:var(--mut);padding:7px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .14s ease}
+.shell{display:flex;align-items:flex-start}
+nav{position:sticky;top:0;flex:0 0 232px;width:232px;height:100vh;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:10px 8px 40px;display:flex;flex-direction:column;gap:1px}
+nav .grp{margin:14px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+nav .grp:first-child{margin-top:4px}
+nav button{background:none;border:1px solid transparent;border-radius:7px;color:var(--mut);padding:6px 10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;width:100%;transition:all .14s ease}
 nav button:hover{color:var(--hi);background:var(--panel2)}
 nav button[aria-selected=true]{color:var(--acc);background:var(--panel2);border-color:var(--acc)}
-main{max-width:1320px;margin:0 auto;padding:22px 28px 90px}
+@media(max-width:820px){.shell{flex-direction:column;align-items:stretch}nav{position:static;flex:none;width:auto;height:auto;max-height:42vh;border-right:0;border-bottom:1px solid var(--line)}}
+main{flex:1;min-width:0;max-width:1320px;margin:0 auto;padding:22px 28px 90px}
 section{display:none}section.on{display:block}
 h2{font-size:20px;margin:0 0 4px;color:var(--hi);font-weight:700}
 h3{font-size:15.5px;margin:24px 0 10px;color:var(--acc2);font-weight:700}
@@ -101,8 +105,10 @@ button.b.pri{background:var(--acc);color:#ffffff;border-color:var(--acc)}
     <button class="b" id="bTema" type="button" aria-label="Alternar tema claro e escuro">Tema escuro</button>
   </div>
 </header>
-<nav id="tabs" role="tablist"></nav>
+<div class="shell">
+<nav id="tabs" role="tablist" aria-label="Seções do plano"></nav>
 <main id="conteudo"></main>
+</div>
 
 <script id="plano" type="application/json">__PLANO_JSON__</script>
 
@@ -553,7 +559,13 @@ function ligarBarra() {
 /* ---------- montagem ---------- */
 $('#hTitulo').textContent = P.meta?.nome || 'Plano'; $('#hDesc').textContent = P.meta?.descricao || '';
 const visiveis = SECOES.filter((s) => { try { return s.vis(); } catch { return false; } });
-$('#tabs').innerHTML = visiveis.map((s) => `<button role="tab" data-s="${s.id}" aria-selected="false">${esc(s.rotulo)}</button>`).join('');
+const GRUPOS = [['Visão', ['visao', 'gdd', 'pesquisa']], ['Projeto', ['organizacao', 'engenharia', 'regras', 'decisoes']],
+  ['Arquitetura', ['togaf', 'arquitetura', 'c4', 'uml', 'diagramas']], ['Domínio e dados', ['dominio', 'dados', 'interfaces']],
+  ['Segurança e qualidade', ['seguranca', 'auditoria', 'verificacao', 'riscos']], ['Execução', ['roadmap']], ['Dados brutos', ['json']]];
+const noGrupo = new Set(GRUPOS.flatMap((g) => g[1]));
+const menu = [...GRUPOS, ['Outros', visiveis.filter((s) => !noGrupo.has(s.id)).map((s) => s.id)]]
+  .map(([nome, ids]) => [nome, ids.map((id) => visiveis.find((s) => s.id === id)).filter(Boolean)]).filter(([, l]) => l.length);
+$('#tabs').innerHTML = menu.map(([nome, l]) => `<div class="grp">${esc(nome)}</div>` + l.map((s) => `<button role="tab" data-s="${s.id}" aria-selected="false">${esc(s.rotulo)}</button>`).join('')).join('');
 $('#conteudo').innerHTML = visiveis.map((s) => { let h = ''; try { h = s.render(); } catch (e) { h = `<div class="warnbox">Falha ao montar "${esc(s.rotulo)}": ${esc(e.message)}</div>`; } return `<section id="${s.id}">${h}</section>`; }).join('');
 const montadas = new Set();
 function abrir(id) {

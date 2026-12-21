@@ -153,3 +153,8 @@ test('o HTML traz as abas novas', () => {
   const h = gerarHtml(exemplo());
   for (const id of ['pesquisa', 'organizacao', 'engenharia', 'seguranca']) assert.ok(h.includes(`sec('${id}'`), id);
 });
+
+test('gdd é opcional: plano sem gdd não gera erro nem aviso sobre ele', () => {
+  const p = exemplo(); assert.equal(p.gdd, undefined);
+  assert.doesNotMatch(validar(p).erros.concat(validar(p).avisos).join('\n'), /gdd/i);
+});

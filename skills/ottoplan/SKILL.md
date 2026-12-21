@@ -64,6 +64,7 @@ O HTML não tem servidor: abra o arquivo direto. Os diagramas carregam o Mermaid
 
 ## Regras que valem em todas as skills
 
+- **GDD só para jogos.** Crie `gdd` apenas quando o desenvolvimento for um jogo (o usuário disse, ou o stack é Unity, Godot, Unreal e similares). Em qualquer outro projeto não pergunte, não crie e não mencione: sem `gdd` não existe a aba e o validador não cobra nada.
 - **Nada de fato inventado.** Regra de negócio, número, prazo e norma entram com `origem`: `fato` (com `fonte`), `inferencia`, `assumida` ou `nao-confirmada`. O que você deduziu sozinho é `assumida`. A pessoa precisa saber o que revisar com quem opera o negócio.
 - **Estilo objetivo, conciso e direto.** Frases curtas e sem prolixidade; o plano atende tanto desenvolvedores (o quê, onde, como testar) quanto arquitetos (por quê, trade-offs, garantias). Use `glossario`, `impacto`, `nota` e `togaf` para detalhes técnicos que aparecem em tooltips no HTML.
 - **Recomende, não pergunte no vazio.** Toda pergunta aberta leva a sua recomendação e o impacto de errar.

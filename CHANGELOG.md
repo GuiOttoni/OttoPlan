@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- HTML do plano com menu lateral fixo, agrupado por categoria (Visão, Projeto, Arquitetura, Domínio e dados, Segurança e qualidade, Execução, Dados brutos); em telas estreitas vira bloco no topo.
+- GDD explicitamente só para jogos: regra no orquestrador, aba só aparece com `gdd`.
+
 ## 0.3.0
 
 - 4 skills novas: `ottoplan-research` (pesquisa e benchmarks, usa o plugin Discovery em sistema existente), `ottoplan-structure` (monorepo/multirepo/modular/híbrido), `ottoplan-engineering` (estilo, padrão, patterns, princípios), `ottoplan-security` (OWASP Top 10, ASVS, STRIDE).

@@ -150,6 +150,6 @@ OttoPlan is an agent-skills plugin for planning systems and features. It ends in
 
 [MIT](LICENSE), GuiOttoni.
 
-## Novidades da 0.3.0
+## Novidades da 0.3.0 e 0.4.0
 
 Pergunta de **verbosidade** (`objetiva` ou `detalhada`) e de **escopo** (MVP, sistema, feature, migração) no início; abas **Pesquisa**, **Organização do projeto**, **Engenharia de Software** e **Segurança (OWASP)**; catálogo de skills externas em `skills/ottoplan/references/skills-externas.md`.

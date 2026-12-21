@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- 4 skills novas: `ottoplan-research` (pesquisa e benchmarks, usa o plugin Discovery em sistema existente), `ottoplan-structure` (monorepo/multirepo/modular/híbrido), `ottoplan-engineering` (estilo, padrão, patterns, princípios), `ottoplan-security` (OWASP Top 10, ASVS, STRIDE).
+- Orquestrador pergunta verbosidade (`meta.verbosidade`) e escopo (`meta.escopo`: mvp, sistema, feature, migração) e tem novo fluxo de 10 passos.
+- Schema, validador e HTML: seções opcionais `pesquisa`, `organizacao`, `engenharia`, `seguranca` e as abas correspondentes; avisos quando um sistema não as tem.
+- `references/skills-externas.md`: levantamento de skills oficiais e populares (não auditadas) de TOGAF, arquitetura, patterns e OWASP.
+- Auditoria cobra OWASP, engenharia e organização. 7 testes novos (31 no total).
+
 ## 0.2.0
 
 - Instalável em Claude Code, GitHub Copilot e Antigravity: `scripts/install.mjs` (`--agent claude|copilot|agy [--global|--project] [--dry-run] [--target <dir>]`, idempotente) e `scripts/sync-agents.mjs` (gera as variantes a partir de `skills/`).

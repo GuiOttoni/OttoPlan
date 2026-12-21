@@ -304,6 +304,60 @@ sec('visao', 'Visão geral', () => true, () => {
     (A(c.fontes).length ? `<h3>Fontes</h3>${tbl(['Id', 'Fonte', 'Tipo'], A(c.fontes).map((f) => [esc(f.id), f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>` : esc(f.titulo), esc(f.tipo)]))}` : '');
 });
 
+sec('gdd', 'GDD', () => P.gdd && (A(P.gdd.secoes).length || P.gdd.logline), () => {
+  const g = P.gdd, ss = A(g.secoes);
+  const item = (i) => `<div class="card item" style="margin-bottom:10px"><h4>${esc(i.titulo)} ${A(i.tags).map((t) => chip(t)).join('')}</h4>${i.texto ? `<p>${esc(i.texto)}</p>` : ''}${ul(i.pontos)}</div>`;
+  const kv = [['Gênero', g.genero], ['Perspectiva', g.perspectiva], ['Referências', A(g.referencias).join(' · ')]].filter((x) => x[1]).map(([k, v]) => `<div class="kpi"><small>${k}</small><b style="font-size:14px">${esc(v)}</b></div>`).join('');
+  return titulo('Game Design Document', g.logline, 'História, mundo, personagens, sistemas e direção de arte. Cada sub-aba é uma seção do GDD.') +
+    `<div class="grid g3" style="margin:12px 0">${kv}</div>` +
+    (A(g.pilares).length ? `<h3>Pilares</h3><div class="grid g3">${A(g.pilares).map((p) => `<div class="card item"><h4>${esc(p.titulo)}</h4><p>${esc(p.texto)}</p></div>`).join('')}</div>` : '') +
+    `<div class="subtabs" id="gddTabs" style="margin-top:16px">${ss.map((x, i) => `<button type="button" aria-selected="${i === 0}" data-g="${esc(x.id)}">${esc(x.titulo)} (${A(x.itens).length})</button>`).join('')}</div>` +
+    ss.map((x) => `<div class="gddS" data-g="${esc(x.id)}">${x.intro ? `<p class="lead">${esc(x.intro)}</p>` : ''}${A(x.itens).map(item).join('')}</div>`).join('');
+}, () => {
+  const btns = $$('#gddTabs button');
+  const sel = (t) => { btns.forEach((b) => b.setAttribute('aria-selected', b.dataset.g === t)); $$('#gdd .gddS').forEach((c) => c.style.display = c.dataset.g === t ? '' : 'none'); };
+  btns.forEach((b) => b.onclick = () => sel(b.dataset.g));
+  if (btns[0]) sel(btns[0].dataset.g);
+});
+
+/* ---------- pesquisa, organização, engenharia, segurança ---------- */
+const kpi = (r, v) => `<div class="kpi"><small>${r}</small><b>${v}</b></div>`;
+const opcaoCards = (ops, escolha, rec) => `<div class="grid g3">${A(ops).map((o) => `<div class="card item"><h4>${esc(o.nome)} ${escolha === o.nome ? chip('escolhida') : ''}${!escolha && (o.recomendada || rec === o.nome) ? chip('recomendada') : ''}</h4>${o.paraQuando ? `<p class="muted">${esc(o.paraQuando)}</p>` : ''}${A(o.pros || o.ganhos).length ? `<h4>Ganhos</h4>${ul(o.pros || o.ganhos)}` : ''}${A(o.contras || o.custos).length ? `<h4>Custos</h4>${ul(o.contras || o.custos)}` : ''}</div>`).join('')}</div>`;
+const decBloco = (rot, d) => d ? `<h3>${esc(rot)} ${d.escolha ? chip(d.fonte || 'proposta') : chip('em aberto')}</h3>${d.escolha ? `<p><b>${esc(d.escolha)}</b>${d.porque ? ': ' + esc(d.porque) : ''}</p>` : `<div class="warnbox">Sem escolha. ${d.recomendacao ? 'Recomendação: <b>' + esc(d.recomendacao) + '</b>. ' : ''}Decida entre as opções abaixo.</div>`}${opcaoCards(d.opcoes, d.escolha, d.recomendacao)}` : '';
+
+sec('pesquisa', 'Pesquisa', () => P.pesquisa && (A(P.pesquisa.achados).length || A(P.pesquisa.benchmarks).length), () => {
+  const q = P.pesquisa;
+  return titulo('Pesquisa e benchmarks', q.resumo, 'Cada achado traz a confiança e a fonte. Benchmark de fornecedor ou sem metodologia entra como confiança baixa.') +
+    (A(q.achados).length ? `<h3>Achados</h3>${tbl(['Tema', 'Achado', 'Confiança', 'Fonte'], A(q.achados).map((a) => [`<b>${esc(a.tema)}</b>`, esc(a.achado), chip(a.confianca || 'media'), a.fonte && /^https?:/.test(a.fonte) ? `<a href="${esc(a.fonte)}" target="_blank" rel="noopener">${esc(a.fonte)}</a>` : esc(a.fonte)]))}` : '') +
+    (A(q.benchmarks).length ? `<h3>Benchmarks</h3>${tbl(['Métrica', 'Valor', 'Contexto', 'Confiança', 'Fonte'], A(q.benchmarks).map((b) => [`<b>${esc(b.metrica)}</b>`, esc(b.valor), esc(b.contexto), chip(b.confianca || 'media'), b.fonte && /^https?:/.test(b.fonte) ? `<a href="${esc(b.fonte)}" target="_blank" rel="noopener">fonte</a>` : esc(b.fonte)]))}` : '') +
+    (A(q.lacunas).length ? `<h3>O que a pesquisa não respondeu</h3>${ul(q.lacunas)}` : '');
+});
+
+sec('organizacao', 'Organização do projeto', () => P.organizacao, () => {
+  const o = P.organizacao;
+  return titulo('Organização do projeto', 'Como o código e os repositórios serão organizados.', 'Monorepo, multirepo e híbrido trocam atomicidade de mudança por isolamento de times. A escolha é mais organizacional que técnica.') +
+    decBloco('Estratégia de repositório', o) +
+    (A(o.estrutura).length ? `<h3>Estrutura de pastas</h3>${tbl(['Caminho', 'Papel'], A(o.estrutura).map((e) => [`<span class="mono">${esc(e.caminho)}</span>`, esc(e.papel)]))}` : '') +
+    `<div class="grid g2">${A(o.convencoes).length ? `<div class="card"><h4>Convenções</h4>${ul(o.convencoes)}</div>` : ''}${A(o.ferramentas).length ? `<div class="card"><h4>Ferramentas</h4>${ul(o.ferramentas)}</div>` : ''}</div>`;
+});
+
+sec('engenharia', 'Engenharia de Software', () => P.engenharia, () => {
+  const e = P.engenharia;
+  return titulo('Engenharia de Software', 'Estilo e padrão arquitetural, design patterns e princípios, com o porquê de cada um.', 'Estilo = forma geral do sistema (monólito modular, microsserviços, event-driven). Padrão = organização interna (camadas, hexagonal, CQRS). Pattern = solução local (GoF, Outbox). Princípio = regra de desenho (SOLID, DRY).') +
+    decBloco('Estilo arquitetural', e.estilo) + decBloco('Padrão arquitetural', e.padrao) +
+    (A(e.patterns).length ? `<h3>Design patterns</h3>${tbl(['Pattern', 'Onde', 'Problema que resolve', 'Status', 'Alternativas'], A(e.patterns).map((p) => [`<b>${esc(p.nome)}</b><br>${chip(p.categoria || 'outro')}`, esc(p.onde), esc(p.problema), chip(p.status || 'recomendado'), ul(p.alternativas)]))}` : '') +
+    (A(e.principios).length ? `<h3>Princípios de desenho</h3><div class="grid g3">${A(e.principios).map((p) => `<div class="card item"><h4>${esc(p.nome)}</h4><p>${esc(p.aplicacao)}</p></div>`).join('')}</div>` : '');
+});
+
+sec('seguranca', 'Segurança (OWASP)', () => P.seguranca, () => {
+  const s = P.seguranca, ow = A(s.owasp);
+  return titulo('Segurança', s.resumo, 'Mapeia os riscos do OWASP Top 10 ao sistema: o que se aplica, qual controle e como verificar. ASVS define o nível de rigor.') +
+    `<div class="grid g3" style="margin:12px 0">${kpi('ASVS alvo', 'L' + (s.asvsNivel || '?'))}${kpi('Riscos OWASP mapeados', ow.length)}${kpi('Abertos', ow.filter((x) => x.aplica !== false && x.status !== 'mitigado').length)}</div>` +
+    (ow.length ? `<h3>OWASP Top 10</h3>${tbl(['Id', 'Categoria', 'Aplica', 'Risco neste sistema', 'Controle', 'Verificação', 'Status'], ow.map((x) => [`<span class="mono">${esc(x.id)}</span>`, `<b>${esc(x.categoria)}</b>`, x.aplica === false ? 'não' : 'sim', esc(x.risco), esc(x.controle), esc(x.verificacao), chip(x.status || 'aberto')]))}` : '') +
+    (A(s.ameacas).length ? `<h3>Modelo de ameaças</h3>${tbl(['Ativo', 'Ameaça', 'STRIDE', 'Mitigação'], A(s.ameacas).map((a) => [esc(a.ativo), esc(a.ameaca), chip(a.stride || ''), esc(a.mitigacao)]))}` : '') +
+    (A(s.criticos).length ? `<h3>Pontos críticos</h3>${ul(s.criticos)}` : '');
+});
+
 sec('regras', 'Regras de negócio', () => A(P.regras).length, () => {
   const origens = ['fato', 'inferencia', 'assumida', 'nao-confirmada'];
   return titulo('Regras de negócio', 'Regras verificáveis com origem explícita.', 'EARS = QUANDO [gatilho], O SISTEMA DEVE [comportamento]. Regras "assumida" exigem validação de negócio.') +

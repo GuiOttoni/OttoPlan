@@ -24,6 +24,8 @@ Percorra, com uma pergunta cada, e anote só achados reais:
 | Integração | O parceiro tem sandbox? Timeout, retry, DLQ, o que acontece se nunca responde? Webhook assinado? |
 | Idempotência | Cada salto tem chave, constraint e resultado do replay? Há teste de replay concorrente? |
 | Segurança | Autorização por papel e por organização no servidor (não só na tela)? Segredos fora do repo e do chat? O que o protótipo deixa sem proteção, dito explicitamente? Cookie `Secure` é impossível em HTTP: o plano diz? |
+| Segurança OWASP | `seguranca.owasp` cobre as 10 categorias? Todo risco aplicável tem controle **e** verificação? Os `criticos` viraram tarefa com teste? Com a skill de OWASP instalada, rode-a sobre o código existente e anexe o que achar. |
+| Engenharia e organização | Há pattern sem problema nomeado (over-engineering)? A estrutura de pastas reflete os contextos? Escolha em aberto em `organizacao`/`engenharia` bloqueia tarefa? |
 | Observabilidade | Existe um id que atravessa tudo? Dá para ir do sintoma ao caminho em 1 consulta? |
 | Operação | Deploy simultâneo se atropela (`concurrency`)? Rollback cobre o banco? Backup antes de mexer no que existe? Capacidade da máquina (soma dos limites x RAM)? |
 | Execução | As tarefas têm `criterioDePronto`? O primeiro fim-a-fim vem cedo? Falta tarefa de seed, teste, doc? |

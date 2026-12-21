@@ -11,27 +11,41 @@ O plano é o produto. Ele existe em duas formas do mesmo conteúdo: `plano.html`
 
 Planejar com IA falha de três jeitos: decisões ficam implícitas e voltam como retrabalho, regras de negócio inventadas parecem fatos, e o plano vira texto que a IA seguinte não consegue executar. O OttoPlan ataca os três: toda decisão tem opções, recomendação e dono; toda regra diz de onde vem; toda tarefa diz como saber que terminou.
 
-## Escolha o tipo e o caminho
+## Antes de tudo: duas perguntas curtas
 
-| Pedido | `meta.tipo` | Passos |
-|---|---|---|
-| Sistema novo | `sistema` | 1 → 8 completo |
-| Feature em sistema que já existe | `feature` | use a skill `ottoplan-feature` (lê o código antes, marca `delta`) |
-| Migração / troca de tecnologia | `migracao` | como `feature`, com a seção de coexistência e rollback |
-| Revisar um plano ou sistema | `auditoria` | só a skill `ottoplan-audit` |
+Faça-as juntas, numa única mensagem, com a sua recomendação já marcada. Se o usuário já respondeu no pedido, não pergunte.
+
+1. **Verbosidade** (grave em `meta.verbosidade`):
+   - `objetiva` (padrão recomendado a quem parece experiente): vai direto ao ponto, sem explicar o que o desenvolvedor já sabe; uma linha de porquê por item, poucas opções, glossário só do que é do domínio. Gasta menos tokens.
+   - `detalhada`: explica conceitos, compara todas as opções com trade-offs, traz exemplos e como verificar. Gasta mais tokens.
+   Todas as skills `ottoplan-*` leem `meta.verbosidade` e ajustam o nível de texto; isso muda a prosa, nunca os campos obrigatórios nem a validação.
+2. **Escopo do plano** (`meta.tipo` + `meta.escopo`): o que está sendo planejado?
+
+| Escopo | `meta.tipo` | O que entra | Passos |
+|---|---|---|---|
+| **MVP** | `sistema` | Só o caminho mínimo que prova o valor; `naoObjetivos` explícitos; 1 a 3 fases; auditoria enxuta | 1, 2, 3, 6, 7, 9, 10 |
+| **Sistema inteiro** | `sistema` | Tudo | 1 a 10 |
+| **Feature** | `feature` | Só o delta, com a skill `ottoplan-feature` | 0, 1, 2 (parcial), 6, 7, 9, 10 |
+| **Migração** | `migracao` | Como feature, com coexistência e rollback | 0, 1, 2, 6, 7, 9, 10 |
+| **Auditoria** | `auditoria` | Revisar plano ou sistema | só `ottoplan-audit` e `ottoplan-security` |
+
+O insumo pode ser só um prompt ("quero um portal de...") ou um contexto rico (documentos, código, tickets). Prompt curto: a descoberta preenche o resto com recomendações para o usuário corrigir. Contexto rico: extraia primeiro, pergunte só o que faltar, e marque o que você deduziu como `assumida`.
 
 ## Fluxo
 
+0. **Contexto existente.** Se o sistema já existe, use o plugin **Discovery** quando estiver instalado (veja `ottoplan-research`, Passo 0); senão `ottoplan-feature` lê o código.
 1. **Descobrir** (`ottoplan-discovery`): problema, atores, stack, restrições, fluxos, regras. Pergunte pouco por vez e sempre com a sua recomendação, para a pessoa corrigir em vez de redigir do zero.
-2. **Decidir** (`ottoplan-decisions`): cada escolha estrutural vira uma decisão com 2 ou mais opções, prós e contras, e uma recomendação.
-3. **Modelar o domínio e os dados** (`ottoplan-domain`): contextos delimitados, agregados, DER, máquinas de estado.
-4. **Desenhar** (`ottoplan-diagrams`): macro, contexto, container, sequência, micro, estados, implantação, em Mermaid.
-5. **Arquitetar** (`ottoplan-architecture`): TOGAF enxuto, opções, garantias (idempotência, consistência, segurança, observabilidade).
-6. **Planejar a execução** (`ottoplan-roadmap`): fases com critério de saída e tarefas autocontidas.
-7. **Auditar** (`ottoplan-audit`): procure gaps antes que a pessoa os encontre em produção.
-8. **Entregar**: valide e renderize (abaixo), abra o HTML, mostre o que está em aberto.
+2. **Pesquisar** (`ottoplan-research`): estado da arte, alternativas e benchmarks com fonte e confiança. Em `objetiva`, só o que muda uma decisão.
+3. **Organizar o projeto** (`ottoplan-structure`): monorepo, multirepo, modular ou híbrido; estrutura de pastas.
+4. **Engenharia** (`ottoplan-engineering`): estilo e padrão arquitetural, design patterns, princípios. Se o desenvolvedor não opinou, mostre as opções e deixe a decisão com ele.
+5. **Decidir** (`ottoplan-decisions`): cada escolha estrutural vira uma decisão com 2 ou mais opções, prós e contras, e uma recomendação.
+6. **Modelar o domínio e os dados** (`ottoplan-domain`): contextos delimitados, agregados, DER, máquinas de estado.
+7. **Desenhar** (`ottoplan-diagrams`) e **arquitetar** (`ottoplan-architecture`): diagramas Mermaid, TOGAF enxuto, garantias, observabilidade, infra.
+8. **Segurança** (`ottoplan-security`): OWASP Top 10 mapeado, ASVS, ameaças, pontos críticos.
+9. **Planejar a execução** (`ottoplan-roadmap`): fases com critério de saída e tarefas autocontidas; os controles de segurança viram tarefas.
+10. **Auditar** (`ottoplan-audit`) e **entregar**: valide e renderize (abaixo), abra o HTML, mostre o que está em aberto.
 
-Não é preciso rodar tudo em ordem nem de uma vez. Salve o JSON a cada etapa: o plano cresce, e o usuário pode interromper e voltar.
+Não é preciso rodar tudo em ordem nem de uma vez; os passos 2 a 5 se alimentam e podem voltar atrás. Salve o JSON a cada etapa: o plano cresce, e o usuário pode interromper e voltar.
 
 ## Pasta de trabalho
 
@@ -62,5 +76,6 @@ O HTML não tem servidor: abra o arquivo direto. Os diagramas carregam o Mermaid
 ## Referências (leia só quando precisar)
 
 - `references/formato.md`: todos os campos do JSON, com exemplos. Leia antes de preencher dados, domínio ou diagramas.
+- `references/skills-externas.md`: skills oficiais e populares (TOGAF, arquitetura, design patterns, OWASP) que as skills `ottoplan-*` consultam quando instaladas. Nunca instale sem o usuário pedir.
 - `references/aprendizados.md`: o que os planos reais (Plano A, Plano B, Plano C) ensinaram e o que ferramentas como spec-kit, OpenSpec, Kiro e BMAD fazem. Leia ao projetar uma etapa nova ou ao decidir o nível de detalhe.
 - `${CLAUDE_PLUGIN_ROOT}/examples/exemplo-minimo.json`: plano pequeno mas completo, que passa no validador.

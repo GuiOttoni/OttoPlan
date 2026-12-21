@@ -113,3 +113,43 @@ test('importarV1 converte o formato v1 antigo e passa na validação', () => {
   assert.equal(p.interfaces[0].tipo, 'mcp');
   assert.deepEqual(validar(p).erros, []);
 });
+
+test('pesquisa: fonte que não é URL nem id de contexto.fontes é erro', () => {
+  const p = exemplo(); p.pesquisa.achados[0].fonte = 'F-99';
+  assert.match(erros(p), /fonte "F-99"/);
+});
+
+test('pesquisa: confiança inválida é erro', () => {
+  const p = exemplo(); p.pesquisa.benchmarks[0].confianca = 'altissima';
+  assert.match(erros(p), /confianca/);
+});
+
+test('engenharia: estilo sem escolha e sem recomendação gera aviso, não erro', () => {
+  const p = exemplo(); delete p.engenharia.estilo.escolha; delete p.engenharia.estilo.recomendacao;
+  const r = validar(p);
+  assert.deepEqual(r.erros, []);
+  assert.match(r.avisos.join('\n'), /engenharia\.estilo: sem escolha e sem "recomendacao"/);
+});
+
+test('seguranca: risco aplicável sem controle e cobertura incompleta geram aviso', () => {
+  const p = exemplo(); delete p.seguranca.owasp[4].controle; p.seguranca.owasp.pop();
+  const a = validar(p).avisos.join('\n');
+  assert.match(a, /A05: risco aplicável sem "controle"/);
+  assert.match(a, /menos de 10 categorias/);
+});
+
+test('sistema sem organizacao, engenharia e seguranca recebe avisos', () => {
+  const p = exemplo(); delete p.organizacao; delete p.engenharia; delete p.seguranca;
+  const a = validar(p).avisos.join('\n');
+  for (const k of ['organizacao', 'engenharia', 'seguranca']) assert.match(a, new RegExp(`sem "${k}"`));
+});
+
+test('meta.verbosidade inválida é erro', () => {
+  const p = exemplo(); p.meta.verbosidade = 'tudo';
+  assert.match(erros(p), /meta\.verbosidade/);
+});
+
+test('o HTML traz as abas novas', () => {
+  const h = gerarHtml(exemplo());
+  for (const id of ['pesquisa', 'organizacao', 'engenharia', 'seguranca']) assert.ok(h.includes(`sec('${id}'`), id);
+});

@@ -18,6 +18,8 @@
         "estado": { "type": "string" },
         "versao": { "type": "string" },
         "geradoEm": { "type": "string" },
+        "escopo": { "enum": ["mvp", "sistema", "feature", "migracao"] },
+        "verbosidade": { "enum": ["detalhada", "objetiva"], "description": "Quanto texto o plano e as respostas carregam." },
         "baseExistente": {
           "type": "object",
           "description": "Obrigatório em tipo=feature: o sistema que já existe.",
@@ -67,6 +69,59 @@
           "fonte": { "type": "string" }, "aceite": { "type": "array", "items": { "type": "string" } },
           "delta": { "enum": ["novo", "alterado", "removido", "existente"] }
         }
+      }
+    },
+    "gdd": {
+      "type": "object",
+      "description": "Game Design Document (opcional, para jogos). secoes[] vira sub-abas.",
+      "properties": {
+        "logline": { "type": "string" }, "genero": { "type": "string" }, "perspectiva": { "type": "string" },
+        "referencias": { "type": "array", "items": { "type": "string" } },
+        "pilares": { "type": "array", "items": { "type": "object", "properties": { "titulo": { "type": "string" }, "texto": { "type": "string" } } } },
+        "secoes": { "type": "array", "items": { "type": "object", "required": ["id", "titulo"], "properties": {
+          "id": { "type": "string" }, "titulo": { "type": "string" }, "intro": { "type": "string" },
+          "itens": { "type": "array", "items": { "type": "object", "required": ["titulo"], "properties": {
+            "titulo": { "type": "string" }, "texto": { "type": "string" },
+            "pontos": { "type": "array", "items": { "type": "string" } }, "tags": { "type": "array", "items": { "type": "string" } } } } } } } }
+      }
+    },
+    "pesquisa": {
+      "type": "object",
+      "description": "Fase de pesquisa: achados e benchmarks com fonte e confiança.",
+      "properties": {
+        "resumo": { "type": "string" }, "executadaEm": { "type": "string" },
+        "achados": { "type": "array", "items": { "type": "object", "required": ["id", "tema", "achado"], "properties": { "id": { "type": "string" }, "tema": { "type": "string" }, "achado": { "type": "string" }, "fonte": { "type": "string" }, "confianca": { "enum": ["alta", "media", "baixa"] } } } },
+        "benchmarks": { "type": "array", "items": { "type": "object", "required": ["id", "metrica", "valor"], "properties": { "id": { "type": "string" }, "metrica": { "type": "string" }, "valor": { "type": "string" }, "contexto": { "type": "string" }, "fonte": { "type": "string" }, "confianca": { "enum": ["alta", "media", "baixa"] } } } },
+        "lacunas": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "organizacao": {
+      "type": "object",
+      "description": "Organização do projeto: monorepo, multirepo, híbrido.",
+      "properties": {
+        "escolha": { "type": "string" }, "fonte": { "enum": ["usuario", "recomendacao", "proposta"] }, "porque": { "type": "string" }, "recomendacao": { "type": "string" },
+        "opcoes": { "type": "array", "items": { "type": "object", "required": ["nome"], "properties": { "nome": { "type": "string" }, "paraQuando": { "type": "string" }, "ganhos": { "type": "array", "items": { "type": "string" } }, "custos": { "type": "array", "items": { "type": "string" } }, "recomendada": { "type": "boolean" } } } },
+        "estrutura": { "type": "array", "items": { "type": "object", "properties": { "caminho": { "type": "string" }, "papel": { "type": "string" } } } },
+        "convencoes": { "type": "array", "items": { "type": "string" } }, "ferramentas": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "engenharia": {
+      "type": "object",
+      "description": "Estilo e padrão arquitetural (cada um com escolha ou opções), design patterns e princípios.",
+      "properties": {
+        "estilo": { "$ref": "#/$defs/escolha" }, "padrao": { "$ref": "#/$defs/escolha" },
+        "patterns": { "type": "array", "items": { "type": "object", "required": ["id", "nome", "problema"], "properties": { "id": { "type": "string" }, "nome": { "type": "string" }, "categoria": { "type": "string" }, "onde": { "type": "string" }, "problema": { "type": "string" }, "status": { "enum": ["recomendado", "adotado", "opcional", "descartado"] }, "alternativas": { "type": "array", "items": { "type": "string" } } } } },
+        "principios": { "type": "array", "items": { "type": "object", "required": ["nome"], "properties": { "nome": { "type": "string" }, "aplicacao": { "type": "string" } } } }
+      }
+    },
+    "seguranca": {
+      "type": "object",
+      "description": "OWASP Top 10 mapeado ao sistema, nível ASVS, ameaças e pontos críticos.",
+      "properties": {
+        "resumo": { "type": "string" }, "asvsNivel": { "enum": [1, 2, 3] },
+        "owasp": { "type": "array", "items": { "type": "object", "required": ["id", "categoria"], "properties": { "id": { "type": "string" }, "categoria": { "type": "string" }, "aplica": { "type": "boolean" }, "risco": { "type": "string" }, "controle": { "type": "string" }, "verificacao": { "type": "string" }, "status": { "enum": ["aberto", "mitigado", "aceito"] } } } },
+        "ameacas": { "type": "array", "items": { "type": "object", "properties": { "ativo": { "type": "string" }, "ameaca": { "type": "string" }, "stride": { "type": "string" }, "mitigacao": { "type": "string" } } } },
+        "criticos": { "type": "array", "items": { "type": "string" } }
       }
     },
     "dominio": { "type": "object" },
@@ -125,5 +180,8 @@
         "itens": { "type": "array", "items": { "type": "object", "required": ["id", "achado", "severidade"], "properties": { "id": { "type": "string" }, "area": { "type": "string" }, "achado": { "type": "string" }, "severidade": { "enum": ["MUST", "SHOULD", "NICE"] }, "acao": { "type": "string" }, "status": { "enum": ["aberto", "resolvido", "aceito"] } } } }
       }
     }
+  },
+  "$defs": {
+    "escolha": { "type": "object", "properties": { "escolha": { "type": "string" }, "fonte": { "enum": ["usuario", "recomendacao", "proposta"] }, "porque": { "type": "string" }, "recomendacao": { "type": "string" }, "opcoes": { "type": "array", "items": { "type": "object", "required": ["nome"], "properties": { "nome": { "type": "string" }, "paraQuando": { "type": "string" }, "pros": { "type": "array", "items": { "type": "string" } }, "contras": { "type": "array", "items": { "type": "string" } } } } } } }
   }
 }

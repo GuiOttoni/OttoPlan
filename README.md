@@ -35,6 +35,10 @@ descobrir -> decidir -> modelar -> desenhar -> arquitetar -> roadmap -> auditar 
 | `ottoplan-decisions` | Decisões estilo ADR: opções, prós e contras, recomendação; captura as respostas |
 | `ottoplan-domain` | DDD (contextos, agregados, features) e dados (DER, ledger, máquinas de estado) |
 | `ottoplan-diagrams` | Macro, contexto, container, sequência, micro, estados, implantação em Mermaid |
+| `ottoplan-research` | Fase de pesquisa: alternativas, benchmarks com fonte e confiança; usa o **Discovery** se o sistema já existe |
+| `ottoplan-structure` | Organização do projeto: monorepo, multirepo, modular, híbrido, com ganhos e custos |
+| `ottoplan-engineering` | Estilo e padrão arquitetural, design patterns e princípios; mostra opções se o dev não decidiu |
+| `ottoplan-security` | OWASP Top 10 mapeado ao sistema, ASVS, ameaças STRIDE e pontos críticos |
 | `ottoplan-architecture` | TOGAF enxuto, opções, garantias (idempotência, consistência), qualidade, CI/CD |
 | `ottoplan-roadmap` | Fases com critério de saída e tarefas autocontidas; primeiro fim-a-fim cedo |
 | `ottoplan-audit` | Gaps MUST/SHOULD/NICE, o que vamos precisar, riscos |
@@ -119,7 +123,7 @@ Arquivo único, sem build, abre por duplo clique. Só aparecem as abas com conte
 ```text
 .claude-plugin/   plugin.json, marketplace.json (Claude Code)
 .github/plugin/   marketplace.json gerado (Copilot CLI)
-skills/           10 skills, fonte única
+skills/           14 skills, fonte única
 scripts/          ottoplan.mjs, install.mjs, sync-agents.mjs
 schema/ assets/ examples/ evals/ tests/
 ```
@@ -145,3 +149,7 @@ OttoPlan is an agent-skills plugin for planning systems and features. It ends in
 ## Licença
 
 [MIT](LICENSE), GuiOttoni.
+
+## Novidades da 0.3.0
+
+Pergunta de **verbosidade** (`objetiva` ou `detalhada`) e de **escopo** (MVP, sistema, feature, migração) no início; abas **Pesquisa**, **Organização do projeto**, **Engenharia de Software** e **Segurança (OWASP)**; catálogo de skills externas em `skills/ottoplan/references/skills-externas.md`.

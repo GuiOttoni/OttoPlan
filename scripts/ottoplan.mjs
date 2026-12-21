@@ -23,6 +23,11 @@ const ENUM = {
   tipoDiagrama: ['macro', 'contexto', 'container', 'componente', 'sequencia', 'micro', 'estados', 'fluxo', 'implantacao', 'er', 'outro'],
   delta: ['novo', 'alterado', 'removido', 'existente'],
   tipoDependencia: ['sincrono', 'assincrono', 'compartilhado'],
+  verbosidade: ['detalhada', 'objetiva'],
+  escopo: ['mvp', 'sistema', 'feature', 'migracao'],
+  confianca: ['alta', 'media', 'baixa'],
+  statusOwasp: ['aberto', 'mitigado', 'aceito'],
+  statusPattern: ['recomendado', 'adotado', 'opcional', 'descartado'],
 };
 const MERMAID_INICIO = /^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|gitGraph|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment|quadrantChart|requirementDiagram|block-beta|architecture-beta|sankey-beta|xychart-beta)\b/;
 
@@ -164,6 +169,33 @@ export function validar(p) {
   ids(p.auditoria?.itens, 'auditoria.itens');
   arr(p.auditoria?.itens).forEach((a) => { obrig(a, ['achado', 'severidade'], `auditoria.${a.id}`); enumOk(a.severidade, ENUM.severidadeAuditoria, `auditoria.${a.id}.severidade`); enumOk(a.status, ENUM.statusAuditoria, `auditoria.${a.id}.status`); });
 
+  // verbosidade, pesquisa, organização, engenharia, segurança (todos opcionais)
+  enumOk(p.meta?.verbosidade, ENUM.verbosidade, 'meta.verbosidade'); enumOk(p.meta?.escopo, ENUM.escopo, 'meta.escopo');
+  const fontes = new Set(arr(p.contexto?.fontes).map((f) => f.id));
+  const fonteOk = (f) => !f || fontes.has(f) || /^https?:\/\//.test(f);
+  ids(p.pesquisa?.achados, 'pesquisa.achados'); ids(p.pesquisa?.benchmarks, 'pesquisa.benchmarks');
+  [...arr(p.pesquisa?.achados), ...arr(p.pesquisa?.benchmarks)].forEach((x) => {
+    enumOk(x.confianca, ENUM.confianca, `pesquisa.${x.id}.confianca`);
+    if (!x.fonte) W(`pesquisa.${x.id}: sem "fonte"`); else if (!fonteOk(x.fonte)) E(`pesquisa.${x.id}: fonte "${x.fonte}" não é URL nem id de contexto.fontes`);
+  });
+  const escolha = (d, onde) => {
+    if (!d) return;
+    if (d.escolha) enumOk(d.fonte, ENUM.fonteDecisao, `${onde}.fonte`);
+    else if (arr(d.opcoes).length < 2) W(`${onde}: sem escolha e com menos de 2 opções (mostre as alternativas ao desenvolvedor)`);
+    else if (!d.recomendacao) W(`${onde}: sem escolha e sem "recomendacao"`);
+    if (d.escolha && arr(d.opcoes).length && !arr(d.opcoes).some((o) => o.nome === d.escolha)) W(`${onde}: "escolha" não está entre as opcoes`);
+  };
+  escolha(p.organizacao, 'organizacao'); escolha(p.engenharia?.estilo, 'engenharia.estilo'); escolha(p.engenharia?.padrao, 'engenharia.padrao');
+  ids(p.engenharia?.patterns, 'engenharia.patterns');
+  arr(p.engenharia?.patterns).forEach((x) => { obrig(x, ['nome', 'problema'], `engenharia.patterns.${x.id}`); enumOk(x.status, ENUM.statusPattern, `engenharia.patterns.${x.id}.status`); });
+  ids(p.seguranca?.owasp, 'seguranca.owasp');
+  arr(p.seguranca?.owasp).forEach((x) => {
+    obrig(x, ['categoria'], `seguranca.owasp.${x.id}`); enumOk(x.status, ENUM.statusOwasp, `seguranca.owasp.${x.id}.status`);
+    if (x.aplica !== false && !x.controle) W(`seguranca.owasp.${x.id}: risco aplicável sem "controle"`);
+    if (x.aplica !== false && x.controle && !x.verificacao) W(`seguranca.owasp.${x.id}: controle sem "verificacao" (teste ou checagem)`);
+    if (x.aplica === false && !x.risco) W(`seguranca.owasp.${x.id}: "aplica": false precisa de justificativa em "risco"`);
+  });
+
   // completude por tipo (avisos, não erros: o plano pode estar em construção)
   if (tipo === 'sistema') {
     if (!arr(p.regras).length) W('sem "regras" de negócio (cada uma com origem: fato | inferencia | assumida | nao-confirmada)');
@@ -172,6 +204,10 @@ export function validar(p) {
     if (!p.arquitetura?.togaf) W('sem "arquitetura.togaf"');
     if (!arr(p.arquitetura?.garantias).length) W('sem "arquitetura.garantias" (idempotência, observabilidade, segurança...)');
     if (!arr(p.verificacao?.suites).length) W('sem "verificacao.suites"');
+    if (!p.organizacao) W('sem "organizacao" (monorepo, multirepo ou híbrido, com os ganhos de cada um)');
+    if (!p.engenharia) W('sem "engenharia" (estilo, padrão arquitetural, patterns e princípios)');
+    if (!p.seguranca) W('sem "seguranca" (mapeamento OWASP Top 10 e nível ASVS)');
+    else if (arr(p.seguranca.owasp).length < 10) W('seguranca.owasp cobre menos de 10 categorias (as que não se aplicam entram com "aplica": false e justificativa)');
   }
   if (tipo === 'feature' && !p.meta?.baseExistente) W('plano de feature sem "meta.baseExistente" (descreva o sistema que já existe)');
   const dg = arr(p.diagramas);

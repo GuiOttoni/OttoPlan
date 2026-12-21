@@ -4,12 +4,12 @@ Schema formal: `${CLAUDE_PLUGIN_ROOT}/schema/ottoplan.schema.json`. Regras que o
 
 ## Raiz
 
-`schemaVersion` ("1.0"), `meta`, `contexto`, `stack`, `decisoes`, `regras`, `dominio`, `dados`, `diagramas`, `arquitetura`, `interfaces`, `fases`, `riscos`, `perguntasAbertas`, `verificacao`, `auditoria`. Listas obrigatórias podem ser vazias; seções que ainda não existem podem ficar de fora.
+`schemaVersion` ("1.0"), `meta`, `contexto`, `gdd` (opcional, jogos), `pesquisa`, `organizacao`, `engenharia`, `seguranca` (opcionais), `stack`, `decisoes`, `regras`, `dominio`, `dados`, `diagramas`, `arquitetura`, `interfaces`, `fases`, `riscos`, `perguntasAbertas`, `verificacao`, `auditoria`. Listas obrigatórias podem ser vazias; seções que ainda não existem podem ficar de fora.
 
 ## meta
 ```json
 { "id": "meu-sistema", "nome": "Meu Sistema", "descricao": "...", "tipo": "sistema|feature|migracao|auditoria",
-  "estado": "rascunho|em-revisao|aprovado|em-execucao|concluido", "versao": "0.3", "geradoEm": "2026-12-12",
+  "estado": "rascunho|em-revisao|aprovado|em-execucao|concluido", "verbosidade": "objetiva|detalhada", "escopo": "mvp|sistema|feature|migracao", "versao": "0.3", "geradoEm": "2026-12-12",
   "baseExistente": { "resumo": "...", "repo": "...", "caminho": "...", "stack": "..." } }
 ```
 `baseExistente` é obrigatório (aviso) em `feature` e `migracao`.
@@ -88,3 +88,18 @@ Tipos: `macro, contexto, container, componente, sequencia, micro, estados, fluxo
 
 ## auditoria
 `{ executadaEm, itens: [{ id, area, achado, severidade: MUST|SHOULD|NICE, acao, status: aberto|resolvido|aceito }] }`. Todo MUST aberto bloqueia a implementação.
+
+## gdd (opcional, para jogos)
+Gera a aba **GDD**. `secoes[]` viram sub-abas; use para história, personagens, chefes, mecânicas, mundo, arte, áudio.
+```json
+{ "logline": "...", "genero": "JRPG por turnos", "perspectiva": "top-down 3/4", "referencias": ["Sea of Stars"],
+  "pilares": [{ "titulo": "Inversão de expectativas", "texto": "..." }],
+  "secoes": [{ "id": "historia", "titulo": "História", "intro": "", "itens": [{ "titulo": "Ato 1", "texto": "...", "pontos": [], "tags": ["MVP"] }] }] }
+```
+
+## pesquisa, organizacao, engenharia, seguranca (opcionais)
+Cada uma gera uma aba. Exemplos completos estão nas skills `ottoplan-research`, `-structure`, `-engineering` e `-security`.
+- `pesquisa`: `{ resumo, executadaEm, achados[{id,tema,achado,fonte,confianca}], benchmarks[{id,metrica,valor,contexto,fonte,confianca}], lacunas[] }`. `confianca`: `alta|media|baixa`; `fonte` é URL ou id de `contexto.fontes`.
+- `organizacao`: `{ escolha, fonte, porque, recomendacao, opcoes[{nome,paraQuando,ganhos[],custos[]}], estrutura[{caminho,papel}], convencoes[], ferramentas[] }`. Sem `escolha`, a aba mostra "em aberto" com a recomendação.
+- `engenharia`: `{ estilo, padrao }` (cada um `{escolha,fonte,porque,recomendacao,opcoes[{nome,paraQuando,pros[],contras[]}]}`), `patterns[{id,nome,categoria,onde,problema,status,alternativas[]}]`, `principios[{nome,aplicacao}]`.
+- `seguranca`: `{ resumo, asvsNivel: 1|2|3, owasp[{id,categoria,aplica,risco,controle,verificacao,status}], ameacas[{ativo,ameaca,stride,mitigacao}], criticos[] }`. Categoria que não se aplica: `aplica: false` com a justificativa em `risco`.
